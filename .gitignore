@@ -1,0 +1,9 @@
+.vs/
+**/bin/
+**/obj/
+*.user
+*.suo
+**/node_modules/
+**/.next/
+**/.env*
+!**/.env.example

@@ -1,0 +1,8 @@
+@KomputerServis.Api_HostAddress = http://localhost:5092
+
+GET {{KomputerServis.Api_HostAddress}}/health
+
+###
+
+GET {{KomputerServis.Api_HostAddress}}/openapi/v1.json
+Accept: application/json
