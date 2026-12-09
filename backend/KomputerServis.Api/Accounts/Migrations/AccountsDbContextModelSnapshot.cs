@@ -241,6 +241,45 @@ namespace KomputerServis.Api.Accounts.Migrations
                     b.ToTable("OrderLine");
                 });
 
+            modelBuilder.Entity("KomputerServis.Api.PcBuilds.BuildBenchmark", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("AverageFps")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("BuildKey")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Preset")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("RecordedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Resolution")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SourceUrl")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BuildKey", "RecordedUtc");
+
+                    b.ToTable("BuildBenchmarks");
+                });
+
             modelBuilder.Entity("KomputerServis.Api.Repairs.CustomerDevice", b =>
                 {
                     b.Property<Guid>("Id")

@@ -131,6 +131,7 @@ app.MapGet("/api/store/settings", StoreSettingsEndpoints.GetAsync)
 app.MapCatalog();
 app.MapOrders();
 app.MapPcBuilds();
+app.MapBenchmarks();
 app.MapCustomerDevices();
 app.MapRepairs();
 app.Run();

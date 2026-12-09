@@ -58,7 +58,24 @@ public sealed class PcBuildTests
 
         using var compatible = await client.PostAsJsonAsync("/api/pc-builds/check", new { productIds = compatibleParts });
         Assert.Equal(HttpStatusCode.OK, compatible.StatusCode);
-        Assert.True((await compatible.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("canOrder").GetBoolean());
+        var preview = await compatible.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(preview.GetProperty("canOrder").GetBoolean());
+        Assert.Empty(preview.GetProperty("benchmarks").EnumerateArray());
+
+        using var measurement = new HttpRequestMessage(HttpMethod.Post, "/api/admin/pc-builds/benchmarks")
+        {
+            Content = JsonContent.Create(new
+            {
+                productIds = compatibleParts, title = "Test oyun", resolution = "1920x1080",
+                preset = "High", averageFps = 144, sourceUrl = "https://benchmarks.example.com/build-1"
+            })
+        };
+        measurement.Headers.Add("X-KomputerServis-Request", "1");
+        Assert.Equal(HttpStatusCode.Created, (await client.SendAsync(measurement)).StatusCode);
+        using var withBenchmark = await client.PostAsJsonAsync("/api/pc-builds/check", new { productIds = compatibleParts.Reverse().ToArray() });
+        var measured = await withBenchmark.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(144, Assert.Single(measured.GetProperty("benchmarks").EnumerateArray())
+            .GetProperty("averageFps").GetInt32());
 
         Assert.Equal(HttpStatusCode.Conflict, await OrderBuildAsync(client, [cpu, board, ram]));
         Assert.Equal(HttpStatusCode.Created, await OrderBuildAsync(client, compatibleParts));

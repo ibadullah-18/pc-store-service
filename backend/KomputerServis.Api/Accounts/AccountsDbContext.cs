@@ -1,5 +1,6 @@
 using KomputerServis.Api.Catalog;
 using KomputerServis.Api.Orders;
+using KomputerServis.Api.PcBuilds;
 using KomputerServis.Api.Repairs;
 using KomputerServis.Api.Store;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -13,12 +14,15 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
     internal DbSet<StoreBranding> StoreBranding => Set<StoreBranding>();
     internal DbSet<Product> Products => Set<Product>();
     internal DbSet<Order> Orders => Set<Order>();
+    internal DbSet<BuildBenchmark> BuildBenchmarks => Set<BuildBenchmark>();
     internal DbSet<CustomerDevice> CustomerDevices => Set<CustomerDevice>();
     internal DbSet<RepairRequest> Repairs => Set<RepairRequest>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.Entity<BuildBenchmark>().HasIndex(item => new { item.BuildKey, item.RecordedUtc });
+
         var devices = builder.Entity<CustomerDevice>();
         devices.HasIndex(device => new { device.CustomerId, device.CreatedUtc });
         devices.HasOne<CustomerAccount>().WithMany().HasForeignKey(device => device.CustomerId).OnDelete(DeleteBehavior.Cascade);

@@ -72,10 +72,13 @@ internal static class PcBuildEndpoints
         }
 
         var issues = PcCompatibility.Check(products);
+        var benchmarks = issues.All(issue => issue.Code == "out-of-stock")
+            ? await BuildBenchmarks.ForBuildAsync(products, database, token)
+            : [];
         return Results.Ok(new
         {
             totalMinor = products.Sum(product => (long)product.PriceMinor),
-            currency = "AZN", canOrder = issues.Count == 0, issues
+            currency = "AZN", canOrder = issues.Count == 0, issues, benchmarks = benchmarks.Select(BuildBenchmarks.View)
         });
     }
 }

@@ -71,3 +71,5 @@ AI üçün `RepairAi__Model` və secret store vasitəsilə `RepairAi__ApiKey` ko
 `GET /api/pc-builds/parts` yığım üçün texniki məlumatı olan dərc edilmiş hissələri göstərir. `POST /api/pc-builds/check` sorğusuna `productIds` göndərilir. Server CPU soketini, adminin qeyd etdiyi ana plata və CPU uyğunluğunu, RAM standartını, kasa ölçülərini, videokart uzunluğunu, soyuducu soketini, PSU ehtiyatını və stoku yoxlayır.
 
 Yığımı sifariş etmək üçün `POST /api/orders` sorğusunda `isPcBuild: true` və hər hissəyə `quantity: 1` göndərilir. Sifariş zamanı uyğunluq və stok yenidən yoxlanır. Admin texniki məlumatı `PUT /api/admin/catalog/products/{id}/pc-spec` ünvanından idarə edir.
+
+Admin ölçülmüş oyun nəticələrini `POST /api/admin/pc-builds/benchmarks` vasitəsilə əlavə edə bilər. Nəticədə oyun adı, çözünürlük, qrafik ayarı, orta FPS və HTTPS mənbə ünvanı saxlanır. Nəticə yalnız həmin səkkiz hissə və onların cari texniki məlumatı ilə uyğunlaşanda göstərilir.
