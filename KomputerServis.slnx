@@ -2,4 +2,7 @@
   <Folder Name="/backend/">
     <Project Path="backend/KomputerServis.Api/KomputerServis.Api.csproj" />
   </Folder>
+  <Folder Name="/backend/tests/">
+    <Project Path="backend/tests/KomputerServis.Api.Tests/KomputerServis.Api.Tests.csproj" />
+  </Folder>
 </Solution>
