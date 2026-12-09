@@ -53,10 +53,36 @@ public sealed class StaffTests
         Assert.Equal("healthy", dashboard.GetProperty("siteStatus").GetString());
         Assert.Equal("not-configured", dashboard.GetProperty("analytics").GetProperty("status").GetString());
 
+        var emptyFooter = await employee.GetFromJsonAsync<JsonElement>("/api/store/footer");
+        Assert.Empty(emptyFooter.GetProperty("phones").EnumerateArray());
+        var page = new { title = "İstifadə şərtləri", body = "Sınaq mətni", published = false };
+        Assert.Equal(HttpStatusCode.Forbidden, await PutAsync(employee, "/api/admin/site/pages/sertler", page));
+        Assert.Equal(HttpStatusCode.NoContent, await PutAsync(admin, "/api/admin/site/pages/sertler", page));
+        Assert.Equal(HttpStatusCode.NotFound, (await employee.GetAsync("/api/store/pages/sertler")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, await PutAsync(admin, "/api/admin/site/pages/sertler", page with { published = true }));
+        var published = await employee.GetFromJsonAsync<JsonElement>("/api/store/pages/sertler");
+        Assert.Equal(page.body, published.GetProperty("body").GetString());
+        Assert.Equal(HttpStatusCode.NoContent, await PutAsync(admin, "/api/admin/site/footer", new
+        {
+            phones = new[] { "0501234567" },
+            socialLinks = new[] { new { label = "Instagram", url = "https://instagram.com/komputerservis.test" } },
+            links = new[] { new { label = "Şərtlər", url = "/sertler" } }
+        }));
+        var footer = await employee.GetFromJsonAsync<JsonElement>("/api/store/footer");
+        Assert.Equal("+994501234567", Assert.Single(footer.GetProperty("phones").EnumerateArray()).GetString());
+
         var staff = (await users.FindByEmailAsync(staffEmail))!;
         using var revoke = new HttpRequestMessage(HttpMethod.Delete, $"/api/admin/staff/{staff.Id}");
         revoke.Headers.Add("X-KomputerServis-Request", "1");
         Assert.Equal(HttpStatusCode.NoContent, (await admin.SendAsync(revoke)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await employee.GetAsync("/api/admin/orders")).StatusCode);
+    }
+
+    private static async Task<HttpStatusCode> PutAsync(HttpClient client, string path, object body)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Put, path) { Content = JsonContent.Create(body) };
+        request.Headers.Add("X-KomputerServis-Request", "1");
+        using var response = await client.SendAsync(request);
+        return response.StatusCode;
     }
 }

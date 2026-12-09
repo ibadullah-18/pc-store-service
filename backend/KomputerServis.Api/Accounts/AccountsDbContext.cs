@@ -14,6 +14,8 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
         : IdentityDbContext<CustomerAccount>(options)
 {
     internal DbSet<StoreBranding> StoreBranding => Set<StoreBranding>();
+    internal DbSet<SitePage> SitePages => Set<SitePage>();
+    internal DbSet<SiteFooter> SiteFooters => Set<SiteFooter>();
     internal DbSet<Product> Products => Set<Product>();
     internal DbSet<Brand> Brands => Set<Brand>();
     internal DbSet<StaffAccess> StaffAccess => Set<StaffAccess>();
@@ -40,6 +42,8 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
         var repairs = builder.Entity<RepairRequest>();
         repairs.HasIndex(repair => new { repair.CustomerId, repair.CreatedUtc });
         repairs.HasOne<CustomerAccount>().WithMany().HasForeignKey(repair => repair.CustomerId).OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<SitePage>().HasKey(page => page.Slug);
 
         var staff = builder.Entity<StaffAccess>();
         staff.HasKey(access => access.CustomerId);

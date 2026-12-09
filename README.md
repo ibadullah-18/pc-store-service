@@ -113,3 +113,5 @@ Admin marka və filtrləri `/api/admin/catalog/brands/{slug}` və `/api/admin/ca
 ## İşçi icazələri və dashboard
 
 Administrator `/api/admin/staff` vasitəsilə təsdiqlənmiş hesabı işçi kimi əlavə edir və modul icazələrini seçir. İcazənin geri alınması aktiv sessiyaya dərhal tətbiq olunur. `GET /api/admin/dashboard` Bakı vaxtı ilə gün, həftə və ay üzrə sifariş və təmir sayını, təhvil verilmiş sifarişlərin yekun məbləğini, servis statuslarını və backend readiness vəziyyətini göstərir.
+
+Admin `/api/admin/site/pages/{slug}` ünvanında şərtlər və digər mətn səhifələrini qaralama və ya dərc edilmiş vəziyyətdə saxlayır. Açıq `/api/store/pages` yalnız dərc edilmiş səhifələri qaytarır. Footer üçün telefonlar, e-poçt, ünvan, sosial media və sayt keçidləri `/api/admin/site/footer` vasitəsilə idarə olunur. İlkin məzmun daxil edilmir.

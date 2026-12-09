@@ -641,6 +641,45 @@ namespace KomputerServis.Api.Accounts.Migrations
                     b.ToTable("Repairs");
                 });
 
+            modelBuilder.Entity("KomputerServis.Api.Store.SiteFooter", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SiteFooters");
+                });
+
+            modelBuilder.Entity("KomputerServis.Api.Store.SitePage", b =>
+                {
+                    b.Property<string>("Slug")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Published")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Slug");
+
+                    b.ToTable("SitePages");
+                });
+
             modelBuilder.Entity("KomputerServis.Api.Store.StoreBranding", b =>
                 {
                     b.Property<int>("Id")

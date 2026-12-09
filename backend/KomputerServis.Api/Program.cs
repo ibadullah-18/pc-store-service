@@ -198,6 +198,7 @@ app.MapPromotions();
 app.MapBanners();
 app.MapStaff();
 app.MapDashboard();
+app.MapSiteContent();
 app.MapPcBuilds();
 app.MapBenchmarks();
 app.MapCustomerDevices();
