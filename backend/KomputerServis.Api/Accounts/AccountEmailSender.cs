@@ -9,29 +9,33 @@ namespace KomputerServis.Api.Accounts;
 internal sealed class AccountEmailSender(
     IOptions<AccountEmailOptions> options, ILogger<AccountEmailSender> logger) : IEmailSender<CustomerAccount>
 {
-    public async Task SendConfirmationLinkAsync(CustomerAccount user, string email, string confirmationLink)
+    public Task SendConfirmationLinkAsync(CustomerAccount user, string email, string confirmationLink) =>
+        SendLinkAsync(email, "KomputerServis hesabınızı təsdiqləyin",
+            $"Hesabınızı təsdiqləmək üçün keçidi açın:\n{confirmationLink}\n\nKeçid 2 saat etibarlıdır.");
+
+    public Task SendPasswordResetLinkAsync(CustomerAccount user, string email, string resetLink) =>
+        SendLinkAsync(email, "KomputerServis parolunun bərpası",
+            $"Parolunuzu dəyişmək üçün keçidi açın:\n{resetLink}\n\nKeçid 2 saat etibarlıdır.");
+
+    private async Task SendLinkAsync(string email, string subject, string text)
     {
         var settings = options.Value;
         if (string.IsNullOrWhiteSpace(settings.Host) || !MailboxAddress.TryParse(settings.From, out var from)
             || settings.Port is < 1 or > 65535 || (settings.Username is null) != (settings.Password is null))
         {
-            logger.LogWarning("Account confirmation SMTP settings are missing or invalid.");
+            logger.LogWarning("Account email SMTP settings are missing or invalid.");
             return;
         }
 
         if (!MailboxAddress.TryParse(email, out var recipient))
         {
-            logger.LogWarning("The account confirmation recipient address is invalid.");
+            logger.LogWarning("The account email recipient address is invalid.");
             return;
         }
 
         using var message = new MimeMessage
         {
-            Subject = "KomputerServis hesabınızı təsdiqləyin",
-            Body = new TextPart("plain")
-            {
-                Text = $"Hesabınızı təsdiqləmək üçün keçidi açın:\n{confirmationLink}\n\nKeçid 2 saat etibarlıdır."
-            }
+            Subject = subject, Body = new TextPart("plain") { Text = text }
         };
         message.From.Add(from);
         message.To.Add(recipient);
@@ -50,19 +54,16 @@ internal sealed class AccountEmailSender(
             var result = await smtp.SendAsync(FormatOptions.Default, new SmtpSendRequest(message), timeout.Token);
             if (result.RejectedRecipients.Count != 0)
             {
-                logger.LogWarning("The SMTP server rejected an account confirmation message.");
+                logger.LogWarning("The SMTP server rejected an account email.");
             }
         }
         catch (Exception exception) when (exception is IOException or System.Net.Sockets.SocketException
             or SmtpCommandException or MailKit.Security.AuthenticationException or SslHandshakeException
             or OperationCanceledException or NotSupportedException)
         {
-            logger.LogWarning("Account confirmation email delivery failed ({ErrorType}).", exception.GetType().Name);
+            logger.LogWarning("Account email delivery failed ({ErrorType}).", exception.GetType().Name);
         }
     }
-
-    public Task SendPasswordResetLinkAsync(CustomerAccount user, string email, string resetLink) =>
-        throw new NotSupportedException();
 
     public Task SendPasswordResetCodeAsync(CustomerAccount user, string email, string resetCode) =>
         throw new NotSupportedException();

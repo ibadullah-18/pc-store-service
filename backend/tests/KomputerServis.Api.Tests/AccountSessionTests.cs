@@ -93,6 +93,7 @@ public sealed class AccountSessionTests
             builder.UseSetting("RepairAi:Model", "test-model");
             builder.ConfigureServices(services => services.AddHttpClient("repair-ai")
                 .ConfigurePrimaryHttpMessageHandler(() => new FakeRepairAi()));
+            builder.UseSetting("AccountEmail:PasswordResetPage", "https://shop.example.com/reset-password");
             builder.UseSetting("AccountEmail:ConfirmationPage", "https://shop.example.com/confirm-email");
             builder.ConfigureServices(services => services.AddSingleton<IEmailSender<CustomerAccount>>(Email));
             builder.UseSetting("ConnectionStrings:Accounts", $"Data Source={_databasePath};Pooling=False");
@@ -114,6 +115,7 @@ public sealed class AccountSessionTests
 internal sealed class RecordingEmailSender : IEmailSender<CustomerAccount>
 {
     public List<string> Messages { get; } = [];
+    public List<string> ResetLinks { get; } = [];
 
     public Task SendConfirmationLinkAsync(CustomerAccount user, string email, string confirmationLink)
     {
@@ -121,8 +123,11 @@ internal sealed class RecordingEmailSender : IEmailSender<CustomerAccount>
         return Task.CompletedTask;
     }
 
-    public Task SendPasswordResetLinkAsync(CustomerAccount user, string email, string resetLink) =>
-        throw new NotSupportedException();
+    public Task SendPasswordResetLinkAsync(CustomerAccount user, string email, string resetLink)
+    {
+        ResetLinks.Add(resetLink);
+        return Task.CompletedTask;
+    }
 
     public Task SendPasswordResetCodeAsync(CustomerAccount user, string email, string resetCode) =>
         throw new NotSupportedException();

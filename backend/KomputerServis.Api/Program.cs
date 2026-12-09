@@ -55,6 +55,8 @@ builder.Services.AddIdentityCore<CustomerAccount>(options =>
     .AddDefaultTokenProviders();
 builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
     options.TokenLifespan = TimeSpan.FromHours(2));
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+    options.ValidationInterval = TimeSpan.FromMinutes(1));
 var authentication = builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme);
 authentication.AddIdentityCookies();
 authentication.ConfigureGoogle(builder.Configuration);
@@ -153,6 +155,7 @@ app.MapGet("/api/store/settings", StoreSettingsEndpoints.GetAsync)
     .WithName("GetStoreSettings");
 
 app.MapGoogleAccounts();
+app.MapPasswordRecovery();
 app.MapCatalog();
 app.MapOrders();
 app.MapPcBuilds();

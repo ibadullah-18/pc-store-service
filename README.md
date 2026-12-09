@@ -85,3 +85,5 @@ Admin rəsmi model şəklinin HTTPS ünvanını `PUT /api/admin/device-model-ima
 Miqrasiya xidməti uğurla bitdikdən sonra API lokal `http://127.0.0.1:8080` ünvanında işə düşür. `/health` prosesin işləməsini, `/health/ready` isə bazanın hazır olmasını göstərir. SQLite bazası və sessiya açarları Docker volume-da saxlanılır.
 
 Bu Compose konfiqurasiyası lokal yoxlama üçündür. Açıq mühitdə autentifikasiya, Google callback və müştəri trafiki etibarlı HTTPS ünvanı üzərindən qurulmalıdır. SQLite quruluşu bir API instansiyası üçündür.
+
+Parol bərpası üçün `AccountEmail__PasswordResetPage` HTTPS səhifəsini konfiqurasiya edin. `POST /api/accounts/forgot-password` təsdiqlənmiş parollu hesab üçün keçid hazırlayır. `POST /api/accounts/reset-password` səhifənin fragmentdən oxuduğu `id`, `token` və yeni `password` dəyərlərini qəbul edir. Uğurlu bərpadan sonra istifadə edilmiş token etibarsız olur.
