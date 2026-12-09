@@ -18,9 +18,38 @@ internal static class OrderEndpoints
         [property: StringLength(100)] string? Metro,
         [property: StringLength(500)] string? Note,
         LineInput[] Items,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IsPcBuild = false);
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IsPcBuild = false,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? BasketVersion = null);
 
     internal sealed record LineInput(Guid ProductId, int Quantity);
+    internal sealed record BasketCheckout(Guid RequestId, string Address, string? Metro, string? Note, long Version);
+
+    internal static async Task<IResult> CheckoutBasketAsync(BasketCheckout request, ClaimsPrincipal user, HttpRequest http,
+        HttpResponse response, AccountsDbContext database, CancellationToken token)
+    {
+        if (http.Headers["X-KomputerServis-Request"] != "1" || request.RequestId == Guid.Empty || request.Version < 1)
+        {
+            return Results.BadRequest();
+        }
+
+        var customerId = CustomerId(user);
+        var existing = await FindRequestAsync(database, customerId, request.RequestId, token);
+        var basket = existing is null ? await database.Baskets.FindAsync([customerId], token) : null;
+        if (existing is null && (basket is null || basket.Version != request.Version))
+        {
+            existing = await FindRequestAsync(database, customerId, request.RequestId, token);
+            if (existing is null)
+            {
+                return Results.Conflict();
+            }
+
+            basket = null;
+        }
+
+        var items = existing?.Items.Select(line => new LineInput(line.ProductId, line.Quantity)).ToArray() ?? basket!.Items();
+        return await CreateCoreAsync(new Checkout(request.RequestId, request.Address, request.Metro, request.Note, items,
+            BasketVersion: request.Version), user, http, response, database, token, basket);
+    }
     internal sealed record StatusInput(string Status);
 
     internal static void MapOrders(this WebApplication app)
@@ -36,21 +65,25 @@ internal static class OrderEndpoints
 
         var admin = app.MapGroup("/api/admin/orders")
             .RequireAuthorization(policy => policy.RequireRole(AdministratorProvisioning.Role));
-        admin.MapGet("", (AccountsDbContext database, HttpResponse response, CancellationToken token) =>
-            ListAsync(database.Orders, response, token));
+        admin.MapGet("", (string? status, int? page, int? pageSize, AccountsDbContext database,
+            HttpResponse response, CancellationToken token) =>
+            ListAsync(database.Orders, response, token, status, page, pageSize));
         admin.MapGet("/{id:guid}", GetAdminAsync);
         admin.MapPut("/{id:guid}/status", UpdateStatusAsync);
     }
 
     private static async Task<IResult> CreateAsync(Checkout input, ClaimsPrincipal user, HttpRequest request,
-        HttpResponse response, AccountsDbContext database, CancellationToken cancellationToken)
+        HttpResponse response, AccountsDbContext database, CancellationToken cancellationToken) =>
+        input.BasketVersion is not null ? Results.BadRequest()
+            : await CreateCoreAsync(input, user, request, response, database, cancellationToken);
+
+    private static async Task<IResult> CreateCoreAsync(Checkout input, ClaimsPrincipal user, HttpRequest request,
+        HttpResponse response, AccountsDbContext database, CancellationToken cancellationToken, Basket? basket = null)
     {
         response.Headers.CacheControl = "no-store";
         if (request.Headers["X-KomputerServis-Request"] != "1" || input.RequestId == Guid.Empty
             || !Validator.TryValidateObject(input, new ValidationContext(input), null, true)
-            || input.Items is not { Length: > 0 and <= 30 }
-            || input.Items.Any(item => item is null || item.ProductId == Guid.Empty || item.Quantity is < 1 or > 20)
-            || input.Items.Select(item => item.ProductId).Distinct().Count() != input.Items.Length)
+            || input.Items is not { Length: > 0 } || !BasketEndpoints.ValidItems(input.Items))
         {
             return Results.BadRequest();
         }
@@ -111,6 +144,11 @@ internal static class OrderEndpoints
             TotalMinor = items.Sum(item => (long)item.UnitPriceMinor * item.Quantity), Items = items
         };
         database.Orders.Add(order);
+        if (basket is not null)
+        {
+            basket.ItemsJson = "[]";
+            basket.Version++;
+        }
 
         try
         {
@@ -130,6 +168,11 @@ internal static class OrderEndpoints
     private static async Task<IResult> UpdateStatusAsync(Guid id, StatusInput input, HttpRequest request,
         AccountsDbContext database, CancellationToken cancellationToken)
     {
+        if (input.Status == "completed")
+        {
+            input = input with { Status = "delivered" };
+        }
+
         if (request.Headers["X-KomputerServis-Request"] != "1"
             || input.Status is not ("confirmed" or "shipped" or "delivered" or "cancelled"))
         {
@@ -186,11 +229,26 @@ internal static class OrderEndpoints
         return Results.NoContent();
     }
 
-    private static async Task<IResult> ListAsync(IQueryable<Order> orders, HttpResponse response, CancellationToken token)
+    private static async Task<IResult> ListAsync(IQueryable<Order> orders, HttpResponse response, CancellationToken token,
+        string? status = null, int? page = null, int? pageSize = null)
     {
         response.Headers.CacheControl = "no-store";
+        var currentPage = page ?? 1;
+        var size = pageSize ?? 50;
+        if (currentPage is < 1 or > 10_000 || size is < 1 or > 100
+            || status is not (null or "pending" or "confirmed" or "shipped" or "delivered" or "completed" or "cancelled"))
+        {
+            return Results.BadRequest();
+        }
+
+        if (status is not null)
+        {
+            var storedStatus = status == "completed" ? "delivered" : status;
+            orders = orders.Where(order => order.Status == storedStatus);
+        }
+
         return Results.Ok(await orders.AsNoTracking().OrderByDescending(order => order.CreatedUtc)
-            .ThenByDescending(order => order.Id).Take(50)
+            .ThenByDescending(order => order.Id).Skip((currentPage - 1) * size).Take(size)
             .Select(order => new { order.Id, order.Status, order.TotalMinor, order.CreatedUtc, order.UpdatedUtc, Currency = "AZN" })
             .ToListAsync(token));
     }

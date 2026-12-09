@@ -155,6 +155,24 @@ namespace KomputerServis.Api.Accounts.Migrations
                         });
                 });
 
+            modelBuilder.Entity("KomputerServis.Api.Orders.Basket", b =>
+                {
+                    b.Property<string>("CustomerId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ItemsJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("CustomerId");
+
+                    b.ToTable("Baskets");
+                });
+
             modelBuilder.Entity("KomputerServis.Api.Orders.Order", b =>
                 {
                     b.Property<Guid>("Id")
@@ -542,6 +560,15 @@ namespace KomputerServis.Api.Accounts.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("KomputerServis.Api.Orders.Basket", b =>
+                {
+                    b.HasOne("KomputerServis.Api.Accounts.CustomerAccount", null)
+                        .WithOne()
+                        .HasForeignKey("KomputerServis.Api.Orders.Basket", "CustomerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("KomputerServis.Api.Orders.Order", b =>

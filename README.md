@@ -91,3 +91,5 @@ Parol bərpası üçün `AccountEmail__PasswordResetPage` HTTPS səhifəsini kon
 İstehsalda API proksi arxasında işləyirsə, `ReverseProxy__KnownProxy` ilə birbaşa proksinin IP ünvanını, `AllowedHosts` ilə isə açıq host adını təyin edin. Proksi `Host` dəyərini saxlamalı və HTTPS sxemini və müştəri IP-sini ötürməlidir. GitHub backend axını Release testlərini və Docker readiness yoxlamasını hər pull request və main push-da işlədir.
 
 Sifariş detalları status dəyişikliklərinin tarixçəsini göstərir. Admin detal sorğusu çatdırılma üçün müştərinin əlaqə nömrəsini də qaytarır.
+
+Səbət üçün `GET /api/basket` və `PUT /api/basket` istifadə edilir. Dəyişiklik üçün son oxunan `version` və `items` göndərilir. `POST /api/basket/checkout` səbətin həmin versiyasını sifarişə çevirir və uğurlu əməliyyatda səbəti boşaldır. Sifariş yazılmadıqda səbət və stok saxlanılır. Admin sifariş siyahısında `status`, `page` və `pageSize` filtrləri var. `completed` statusu təhvil verilmiş sifarişi ifadə edir.

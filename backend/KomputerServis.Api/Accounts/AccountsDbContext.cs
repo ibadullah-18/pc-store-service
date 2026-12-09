@@ -14,6 +14,7 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
     internal DbSet<StoreBranding> StoreBranding => Set<StoreBranding>();
     internal DbSet<Product> Products => Set<Product>();
     internal DbSet<Order> Orders => Set<Order>();
+    internal DbSet<Basket> Baskets => Set<Basket>();
     internal DbSet<BuildBenchmark> BuildBenchmarks => Set<BuildBenchmark>();
     internal DbSet<CustomerDevice> CustomerDevices => Set<CustomerDevice>();
     internal DbSet<DeviceModelImage> DeviceModelImages => Set<DeviceModelImage>();
@@ -31,6 +32,11 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
         var repairs = builder.Entity<RepairRequest>();
         repairs.HasIndex(repair => new { repair.CustomerId, repair.CreatedUtc });
         repairs.HasOne<CustomerAccount>().WithMany().HasForeignKey(repair => repair.CustomerId).OnDelete(DeleteBehavior.Restrict);
+
+        var baskets = builder.Entity<Basket>();
+        baskets.HasKey(basket => basket.CustomerId);
+        baskets.Property(basket => basket.Version).IsConcurrencyToken();
+        baskets.HasOne<CustomerAccount>().WithOne().HasForeignKey<Basket>(basket => basket.CustomerId).OnDelete(DeleteBehavior.Cascade);
 
         var orders = builder.Entity<Order>();
         orders.HasIndex(order => new { order.CustomerId, order.RequestId }).IsUnique();

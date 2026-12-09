@@ -189,6 +189,7 @@ app.MapGoogleAccounts();
 app.MapPasswordRecovery();
 app.MapCatalog();
 app.MapOrders();
+app.MapBasket();
 app.MapPcBuilds();
 app.MapBenchmarks();
 app.MapCustomerDevices();

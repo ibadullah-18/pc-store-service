@@ -53,7 +53,16 @@ public sealed class OrderingTests
         var product = (await productResult.Content.ReadFromJsonAsync<ProductView>())!;
 
         var checkout = new Checkout(Guid.NewGuid(), "Bakı, Nizami küçəsi 20", "28 May", null, [new(product.Id, 2)]);
-        using var orderResult = await WriteAsync(buyer, HttpMethod.Post, "/api/orders", checkout);
+        var emptyBasket = await buyer.GetFromJsonAsync<JsonElement>("/api/basket");
+        Assert.Equal(0, emptyBasket.GetProperty("version").GetInt64());
+        using var savedBasket = await WriteAsync(buyer, HttpMethod.Put, "/api/basket", new { version = 0, checkout.Items });
+        Assert.Equal(HttpStatusCode.OK, savedBasket.StatusCode);
+        var savedVersion = (await savedBasket.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("version").GetInt64();
+        Assert.Equal(HttpStatusCode.Conflict,
+            (await WriteAsync(buyer, HttpMethod.Put, "/api/basket", new { version = 0, checkout.Items })).StatusCode);
+
+        var basketCheckout = new { checkout.RequestId, checkout.Address, checkout.Metro, checkout.Note, version = savedVersion };
+        using var orderResult = await WriteAsync(buyer, HttpMethod.Post, "/api/basket/checkout", basketCheckout);
         Assert.Equal(HttpStatusCode.Created, orderResult.StatusCode);
         var order = (await orderResult.Content.ReadFromJsonAsync<OrderView>())!;
         Assert.Equal(90000, order.TotalMinor);
@@ -62,7 +71,8 @@ public sealed class OrderingTests
         Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync(orderUrl)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await buyer.GetAsync(orderUrl)).StatusCode);
 
-        using var replay = await WriteAsync(buyer, HttpMethod.Post, "/api/orders", checkout);
+        Assert.Empty((await buyer.GetFromJsonAsync<JsonElement>("/api/basket")).GetProperty("items").EnumerateArray());
+        using var replay = await WriteAsync(buyer, HttpMethod.Post, "/api/basket/checkout", basketCheckout);
         Assert.Equal(HttpStatusCode.OK, replay.StatusCode);
         Assert.Equal(order.Id, (await replay.Content.ReadFromJsonAsync<OrderView>())!.Id);
         Assert.Equal(HttpStatusCode.Conflict, (await WriteAsync(buyer, HttpMethod.Post, "/api/orders",
