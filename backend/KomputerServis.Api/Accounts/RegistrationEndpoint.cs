@@ -14,7 +14,7 @@ internal static class RegistrationEndpoint
         [property: Required, StringLength(128, MinimumLength = MinimumPasswordLength)] string Password,
         [property: Required] RegistrationProfile Profile);
 
-    internal static async Task<IResult> RegisterAsync(Request request, UserManager<CustomerAccount> users)
+    internal static async Task<IResult> RegisterAsync(Request request, UserManager<CustomerAccount> users, AccountConfirmation confirmation)
     {
         var profile = request.Profile;
         var errors = new List<ValidationResult>();
@@ -50,7 +50,13 @@ internal static class RegistrationEndpoint
             return Results.NoContent();
         }
 
-        if (result.Succeeded || result.Errors.All(error => error.Code is "DuplicateEmail" or "DuplicateUserName"))
+        if (result.Succeeded)
+        {
+            await confirmation.SendAsync(account);
+            return Results.NoContent();
+        }
+
+        if (result.Errors.All(error => error.Code is "DuplicateEmail" or "DuplicateUserName"))
         {
             return Results.NoContent();
         }

@@ -10,6 +10,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
 builder.Services.AddValidation();
+builder.Services.Configure<AccountEmailOptions>(builder.Configuration.GetSection("AccountEmail"));
+builder.Services.AddScoped<IEmailSender<CustomerAccount>, AccountEmailSender>();
+builder.Services.AddScoped<AccountConfirmation>();
 builder.Services.AddDbContext<AccountsDbContext>(options => options.UseSqlite(
     builder.Configuration.GetConnectionString("Accounts")
     ?? $"Data Source={Path.Combine(builder.Environment.ContentRootPath, "accounts.db")}"));
@@ -73,6 +76,9 @@ app.MapPost("/api/accounts/register", RegistrationEndpoint.RegisterAsync)
 app.MapPost("/api/accounts/confirm-email", AccountSessionEndpoints.ConfirmEmailAsync)
     .RequireRateLimiting("account-public")
     .WithName("ConfirmAccountEmail");
+app.MapPost("/api/accounts/resend-confirmation", AccountConfirmation.ResendAsync)
+    .RequireRateLimiting("account-public")
+    .WithName("ResendAccountConfirmation");
 app.MapPost("/api/accounts/login", AccountSessionEndpoints.LoginAsync)
     .RequireRateLimiting("account-public")
     .WithName("LoginAccount");

@@ -30,4 +30,8 @@ API işə düşəndə `POST /api/accounts/register` e-poçt, parol və profil m�
 
     dotnet test KomputerServis.slnx
 
-E-poçtu təsdiqlənmiş hesab `POST /api/accounts/login` ilə HTTPS sessiyası açır və `GET /api/accounts/me` ilə profilini oxuyur. `POST /api/accounts/logout` sorğusuna `X-KomputerServis-Request: 1` başlığı əlavə edilir. `POST /api/accounts/confirm-email` Identity tərəfindən yaradılan təsdiq tokenini qəbul edir. Tokenin müştəriyə e-poçtla göndərilməsi ayrıca inteqrasiya mərhələsidir.
+E-poçtu təsdiqlənmiş hesab `POST /api/accounts/login` ilə HTTPS sessiyası açır və `GET /api/accounts/me` ilə profilini oxuyur. `POST /api/accounts/logout` sorğusuna `X-KomputerServis-Request: 1` başlığı əlavə edilir. `POST /api/accounts/confirm-email` Identity tərəfindən yaradılan təsdiq tokenini qəbul edir. Qeydiyyatdan sonra təsdiq məktubu göndərilir. Müştəri `POST /api/accounts/resend-confirmation` ilə yeni məktub istəyə bilər.
+
+SMTP göndərişi üçün `AccountEmail__Host`, `AccountEmail__Port`, `AccountEmail__From` və `AccountEmail__ConfirmationPage` mühit dəyişənlərini qurun. SMTP autentifikasiyası tələb edilirsə, `AccountEmail__Username` və `AccountEmail__Password` dəyərlərini secret store vasitəsilə verin. 465 portunda birbaşa TLS, digər portlarda məcburi STARTTLS işlədilir.
+
+`AccountEmail__ConfirmationPage` saytın HTTPS təsdiq səhifəsinin ünvanıdır. Təsdiq səhifəsi keçidin fragmentindən `id` və `token` dəyərlərini oxuyub təsdiq API-sinə göndərəcək. Frontend səhifəsi hələ qurulmayıb. İnteqrasiya testi xarici göndəriş əvəzinə məktub keçidini test daxilində tutur.

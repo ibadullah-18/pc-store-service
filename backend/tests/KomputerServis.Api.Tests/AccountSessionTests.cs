@@ -44,7 +44,18 @@ public sealed class AccountSessionTests
         Assert.Equal(HttpStatusCode.BadRequest,
             (await client.PostAsJsonAsync("/api/accounts/confirm-email", new { account.Id, Token = "invalid" })).StatusCode);
 
-        var token = await users.GenerateEmailConfirmationTokenAsync(account);
+        Assert.Single(app.Email.Messages);
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await client.PostAsJsonAsync("/api/accounts/resend-confirmation", new { Email })).StatusCode);
+        Assert.Equal(2, app.Email.Messages.Count);
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await client.PostAsJsonAsync("/api/accounts/resend-confirmation", new { Email = "absent@example.com" })).StatusCode);
+        Assert.Equal(2, app.Email.Messages.Count);
+        var link = new Uri(app.Email.Messages.Last());
+        Assert.Equal("/confirm-email", link.AbsolutePath);
+        var parameters = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(link.Fragment.TrimStart('#'));
+        Assert.Equal(account.Id, parameters["id"].ToString());
+        var token = parameters["token"].ToString();
         Assert.Equal(HttpStatusCode.NoContent,
             (await client.PostAsJsonAsync("/api/accounts/confirm-email", new { account.Id, Token = token })).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized,
@@ -57,6 +68,9 @@ public sealed class AccountSessionTests
         Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("samesite=strict", cookie, StringComparison.OrdinalIgnoreCase);
 
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await client.PostAsJsonAsync("/api/accounts/resend-confirmation", new { Email })).StatusCode);
+        Assert.Equal(2, app.Email.Messages.Count);
         Assert.Equal(Email, (await client.GetFromJsonAsync<AccountResponse>("/api/accounts/me"))?.Email);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync("/api/accounts/logout", null)).StatusCode);
         using var logout = new HttpRequestMessage(HttpMethod.Post, "/api/accounts/logout");
@@ -71,8 +85,12 @@ public sealed class AccountSessionTests
     {
         private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"komputer-servis-tests-{Guid.NewGuid():N}.db");
 
+        public RecordingEmailSender Email { get; } = new();
+
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
+            builder.UseSetting("AccountEmail:ConfirmationPage", "https://shop.example.com/confirm-email");
+            builder.ConfigureServices(services => services.AddSingleton<IEmailSender<CustomerAccount>>(Email));
             builder.UseSetting("ConnectionStrings:Accounts", $"Data Source={_databasePath};Pooling=False");
         }
 
@@ -87,4 +105,21 @@ public sealed class AccountSessionTests
             }
         }
     }
+}
+
+internal sealed class RecordingEmailSender : IEmailSender<CustomerAccount>
+{
+    public List<string> Messages { get; } = [];
+
+    public Task SendConfirmationLinkAsync(CustomerAccount user, string email, string confirmationLink)
+    {
+        Messages.Add(confirmationLink);
+        return Task.CompletedTask;
+    }
+
+    public Task SendPasswordResetLinkAsync(CustomerAccount user, string email, string resetLink) =>
+        throw new NotSupportedException();
+
+    public Task SendPasswordResetCodeAsync(CustomerAccount user, string email, string resetCode) =>
+        throw new NotSupportedException();
 }
