@@ -1,3 +1,4 @@
+using System.Net;
 using KomputerServis.Api;
 using KomputerServis.Api.Accounts;
 using Microsoft.AspNetCore.DataProtection;
@@ -7,6 +8,7 @@ using KomputerServis.Api.Orders;
 using KomputerServis.Api.PcBuilds;
 using KomputerServis.Api.Repairs;
 using KomputerServis.Api.Store;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -23,6 +25,25 @@ var builder = WebApplication.CreateBuilder(grantAdministrator || migrate ? [] : 
 
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 128 * 1024);
 builder.Services.AddOpenApi();
+builder.Services.AddProblemDetails();
+var trustedProxy = builder.Configuration["ReverseProxy:KnownProxy"];
+if (!string.IsNullOrWhiteSpace(trustedProxy))
+{
+    if (!IPAddress.TryParse(trustedProxy, out var proxyAddress))
+    {
+        throw new InvalidOperationException("ReverseProxy:KnownProxy must be an IP address.");
+    }
+
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.ForwardLimit = 1;
+        options.RequireHeaderSymmetry = true;
+        options.KnownProxies.Clear();
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Add(proxyAddress);
+    });
+}
 builder.Services.AddHealthChecks()
     .AddCheck<DatabaseReadiness>("database", tags: ["ready"], timeout: TimeSpan.FromSeconds(3));
 var dataProtection = builder.Services.AddDataProtection().SetApplicationName("KomputerServis");
@@ -118,9 +139,19 @@ if (grantAdministrator)
     return;
 }
 
+if (!string.IsNullOrWhiteSpace(trustedProxy))
+{
+    app.UseForwardedHeaders();
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+}
+else
+{
+    app.UseExceptionHandler();
+    app.UseHsts();
 }
 
 app.UseHttpsRedirection();
