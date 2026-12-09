@@ -1,5 +1,6 @@
 using KomputerServis.Api.Catalog;
 using KomputerServis.Api.Orders;
+using KomputerServis.Api.Repairs;
 using KomputerServis.Api.Store;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -12,10 +13,20 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
     internal DbSet<StoreBranding> StoreBranding => Set<StoreBranding>();
     internal DbSet<Product> Products => Set<Product>();
     internal DbSet<Order> Orders => Set<Order>();
+    internal DbSet<CustomerDevice> CustomerDevices => Set<CustomerDevice>();
+    internal DbSet<RepairRequest> Repairs => Set<RepairRequest>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        var devices = builder.Entity<CustomerDevice>();
+        devices.HasIndex(device => new { device.CustomerId, device.CreatedUtc });
+        devices.HasOne<CustomerAccount>().WithMany().HasForeignKey(device => device.CustomerId).OnDelete(DeleteBehavior.Cascade);
+
+        var repairs = builder.Entity<RepairRequest>();
+        repairs.HasIndex(repair => new { repair.CustomerId, repair.CreatedUtc });
+        repairs.HasOne<CustomerAccount>().WithMany().HasForeignKey(repair => repair.CustomerId).OnDelete(DeleteBehavior.Restrict);
+
         var orders = builder.Entity<Order>();
         orders.HasIndex(order => new { order.CustomerId, order.RequestId }).IsUnique();
         orders.HasIndex(order => new { order.CustomerId, order.CreatedUtc });

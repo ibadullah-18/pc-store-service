@@ -235,6 +235,68 @@ namespace KomputerServis.Api.Accounts.Migrations
                     b.ToTable("OrderLine");
                 });
 
+            modelBuilder.Entity("KomputerServis.Api.Repairs.CustomerDevice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CustomerId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Details")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId", "CreatedUtc");
+
+                    b.ToTable("CustomerDevices");
+                });
+
+            modelBuilder.Entity("KomputerServis.Api.Repairs.RepairRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CustomerId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("DeviceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DeviceSnapshot")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Problem")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId", "CreatedUtc");
+
+                    b.ToTable("Repairs");
+                });
+
             modelBuilder.Entity("KomputerServis.Api.Store.StoreBranding", b =>
                 {
                     b.Property<int>("Id")
@@ -407,6 +469,24 @@ namespace KomputerServis.Api.Accounts.Migrations
                     b.HasOne("KomputerServis.Api.Catalog.Product", null)
                         .WithMany()
                         .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("KomputerServis.Api.Repairs.CustomerDevice", b =>
+                {
+                    b.HasOne("KomputerServis.Api.Accounts.CustomerAccount", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("KomputerServis.Api.Repairs.RepairRequest", b =>
+                {
+                    b.HasOne("KomputerServis.Api.Accounts.CustomerAccount", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

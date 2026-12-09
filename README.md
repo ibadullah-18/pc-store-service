@@ -55,3 +55,9 @@ Admin məhsulları `/api/admin/catalog/products` ünvanında idarə edir. Qiymə
 Giriş etmiş müştəri `POST /api/orders` sorğusunda `requestId`, `address`, istəyə bağlı `metro` və `note`, həmçinin `items` göndərir. Hər sətirdə `productId` və `quantity` tələb olunur. Qiymət kataloqdan götürülür. Eyni sifarişi təkrar göndərəndə eyni `requestId` istifadə edilir. Yazma sorğularına `X-KomputerServis-Request: 1` başlığı əlavə olunur.
 
 `GET /api/orders` və `GET /api/orders/{id}` müştərinin öz sifarişlərini göstərir. Admin `PUT /api/admin/orders/{id}/status` vasitəsilə sifarişi təsdiqləyir, göndərilmiş və ya təhvil verilmiş kimi işarələyir. Göndərişdən əvvəl ləğv sifarişdəki məhsulları stoka qaytarır.
+
+## Cihazlar və servis
+
+Müştəri `/api/accounts/devices` altında bir neçə cihaz saxlaya, dəyişə və silə bilər. `type` sahəsi `laptop` və ya `desktop` qəbul edir. Marka, CPU, RAM, videokart, ana plata və yaddaş məlumatları modelə əlavə edilə bilər.
+
+`POST /api/repairs` mövcud `deviceId` və ya sorğu daxilində `device` məlumatını, həmçinin `problem` təsvirini qəbul edir. Sonradan cihaz yenilənsə və ya silinsə, müraciətin özündə ilkin texniki məlumatlar saxlanır. Admin müraciəti `/api/admin/repairs` altında izləyir, statusu dəyişir və müştəri üçün hazırlanmış WhatsApp mətnini açır.
