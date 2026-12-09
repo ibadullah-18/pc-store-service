@@ -82,7 +82,7 @@ Admin rəsmi model şəklinin HTTPS ünvanını `PUT /api/admin/device-model-ima
 
     docker compose -f compose.backend.yaml up --build --wait
 
-Miqrasiya xidməti uğurla bitdikdən sonra API lokal `http://127.0.0.1:8080` ünvanında işə düşür. `/health` prosesin işləməsini, `/health/ready` isə bazanın hazır olmasını göstərir. SQLite bazası və sessiya açarları Docker volume-da saxlanılır.
+Miqrasiya xidməti uğurla bitdikdən sonra API lokal `http://127.0.0.1:51994` ünvanında işə düşür. `/health` prosesin işləməsini, `/health/ready` isə bazanın hazır olmasını göstərir. SQLite bazası və sessiya açarları Docker volume-da saxlanılır. Host portunu `KOMPUTERSERVIS_BACKEND_PORT` ilə dəyişmək olar.
 
 Bu Compose konfiqurasiyası lokal yoxlama üçündür. Açıq mühitdə autentifikasiya, Google callback və müştəri trafiki etibarlı HTTPS ünvanı üzərindən qurulmalıdır. SQLite quruluşu bir API instansiyası üçündür.
 

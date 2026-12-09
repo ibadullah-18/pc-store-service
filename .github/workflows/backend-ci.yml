@@ -22,7 +22,7 @@ jobs:
       - run: dotnet restore KomputerServis.slnx
       - run: dotnet test KomputerServis.slnx --configuration Release --no-restore
       - run: docker compose -f compose.backend.yaml up --build --wait --wait-timeout 75
-      - run: curl --fail --silent --show-error http://127.0.0.1:8080/health/ready
+      - run: curl --fail --silent --show-error http://127.0.0.1:51994/health/ready
       - if: failure()
         run: docker compose -f compose.backend.yaml logs
       - if: always()
