@@ -1,3 +1,4 @@
+using KomputerServis.Api.Administration;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -32,7 +33,7 @@ internal static class BuildBenchmarks
     internal static void MapBenchmarks(this WebApplication app)
     {
         var admin = app.MapGroup("/api/admin/pc-builds/benchmarks")
-            .RequireAuthorization(policy => policy.RequireRole(AdministratorProvisioning.Role));
+            .RequireStaffPermission(StaffPermissions.Catalog);
         admin.MapPost("", CreateAsync);
         admin.MapDelete("/{id:guid}", DeleteAsync);
     }

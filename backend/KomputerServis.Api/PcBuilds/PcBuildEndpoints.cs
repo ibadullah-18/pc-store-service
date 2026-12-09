@@ -1,3 +1,4 @@
+using KomputerServis.Api.Administration;
 using KomputerServis.Api.Accounts;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,7 +13,7 @@ internal static class PcBuildEndpoints
         app.MapPost("/api/pc-builds/check", CheckAsync).RequireRateLimiting("catalog-public");
         app.MapGet("/api/pc-builds/parts", ListAsync).RequireRateLimiting("catalog-public");
         app.MapPut("/api/admin/catalog/products/{id:guid}/pc-spec", SetSpecAsync)
-            .RequireAuthorization(policy => policy.RequireRole(AdministratorProvisioning.Role));
+            .RequireStaffPermission(StaffPermissions.Catalog);
     }
 
     private static async Task<IResult> SetSpecAsync(Guid id, PartSpec input, HttpRequest request,

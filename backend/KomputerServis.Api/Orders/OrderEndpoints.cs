@@ -1,3 +1,4 @@
+using KomputerServis.Api.Administration;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using System.Security.Cryptography;
@@ -95,7 +96,7 @@ internal static class OrderEndpoints
             GetAsync(database.Orders.Where(order => order.CustomerId == CustomerId(user)), id, response, token));
 
         var admin = app.MapGroup("/api/admin/orders")
-            .RequireAuthorization(policy => policy.RequireRole(AdministratorProvisioning.Role));
+            .RequireStaffPermission(StaffPermissions.Orders);
         admin.MapGet("", (string? status, int? page, int? pageSize, AccountsDbContext database,
             HttpResponse response, CancellationToken token) =>
             ListAsync(database.Orders, response, token, status, page, pageSize));

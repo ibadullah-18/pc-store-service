@@ -1,3 +1,4 @@
+using KomputerServis.Api.Administration;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -52,7 +53,7 @@ internal static partial class CatalogContentEndpoints
             await Filters(db.CatalogFilters.Where(filter => filter.Enabled), token)).RequireRateLimiting("catalog-public");
 
         var admin = app.MapGroup("/api/admin/catalog")
-            .RequireAuthorization(policy => policy.RequireRole(AdministratorProvisioning.Role));
+            .RequireStaffPermission(StaffPermissions.Catalog);
         admin.MapGet("/brands", async (AccountsDbContext db, CancellationToken token) => await Brands(db.Brands, token));
         admin.MapGet("/filters", async (AccountsDbContext db, CancellationToken token) => await Filters(db.CatalogFilters, token));
         admin.MapPut("/brands/{slug}", SaveBrandAsync);

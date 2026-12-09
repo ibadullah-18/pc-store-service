@@ -109,3 +109,7 @@ Saxlanmış ünvanlar `/api/accounts/addresses` altında idarə olunur. Səbət 
 ## Məhsul məzmunu
 
 Admin marka və filtrləri `/api/admin/catalog/brands/{slug}` və `/api/admin/catalog/filters/{key}` vasitəsilə idarə edir. Məhsula marka, sərbəst etiket-dəyər detalları, şəkil və video URL-ləri və filtr dəyərləri `PUT /api/admin/catalog/products/{id}/content` ilə əlavə olunur. Kataloq `brand` və təkrarlana bilən `filter=key:value` parametrlərini qəbul edir. Bir və ya iki məhsul qaldıqda cavab `stockRemainingAlert` qaytarır.
+
+## İşçi icazələri və dashboard
+
+Administrator `/api/admin/staff` vasitəsilə təsdiqlənmiş hesabı işçi kimi əlavə edir və modul icazələrini seçir. İcazənin geri alınması aktiv sessiyaya dərhal tətbiq olunur. `GET /api/admin/dashboard` Bakı vaxtı ilə gün, həftə və ay üzrə sifariş və təmir sayını, təhvil verilmiş sifarişlərin yekun məbləğini, servis statuslarını və backend readiness vəziyyətini göstərir.

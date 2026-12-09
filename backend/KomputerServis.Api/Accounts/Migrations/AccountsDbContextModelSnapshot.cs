@@ -127,6 +127,20 @@ namespace KomputerServis.Api.Accounts.Migrations
                     b.ToTable("SavedAddresses");
                 });
 
+            modelBuilder.Entity("KomputerServis.Api.Administration.StaffAccess", b =>
+                {
+                    b.Property<string>("CustomerId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PermissionsJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("CustomerId");
+
+                    b.ToTable("StaffAccess");
+                });
+
             modelBuilder.Entity("KomputerServis.Api.Catalog.Brand", b =>
                 {
                     b.Property<string>("Slug")
@@ -784,6 +798,15 @@ namespace KomputerServis.Api.Accounts.Migrations
                     b.HasOne("KomputerServis.Api.Accounts.CustomerAccount", null)
                         .WithMany()
                         .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("KomputerServis.Api.Administration.StaffAccess", b =>
+                {
+                    b.HasOne("KomputerServis.Api.Accounts.CustomerAccount", null)
+                        .WithOne()
+                        .HasForeignKey("KomputerServis.Api.Administration.StaffAccess", "CustomerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

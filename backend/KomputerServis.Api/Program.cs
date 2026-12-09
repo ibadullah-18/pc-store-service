@@ -1,6 +1,7 @@
 using System.Net;
 using KomputerServis.Api;
 using KomputerServis.Api.Accounts;
+using KomputerServis.Api.Administration;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using KomputerServis.Api.Catalog;
@@ -181,7 +182,7 @@ app.MapPost("/api/accounts/logout", AccountSessionEndpoints.LogoutAsync)
 app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
 app.MapPut("/api/admin/store/settings", StoreSettingsEndpoints.UpdateAsync)
-    .RequireAuthorization(policy => policy.RequireRole(AdministratorProvisioning.Role))
+    .RequireStaffPermission(StaffPermissions.SiteContent)
     .WithName("UpdateStoreSettings");
 app.MapGet("/api/store/settings", StoreSettingsEndpoints.GetAsync)
     .WithName("GetStoreSettings");
@@ -195,6 +196,8 @@ app.MapBasket();
 app.MapAddresses();
 app.MapPromotions();
 app.MapBanners();
+app.MapStaff();
+app.MapDashboard();
 app.MapPcBuilds();
 app.MapBenchmarks();
 app.MapCustomerDevices();

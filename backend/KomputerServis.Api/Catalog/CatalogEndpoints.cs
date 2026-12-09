@@ -1,3 +1,4 @@
+using KomputerServis.Api.Administration;
 using System.ComponentModel.DataAnnotations;
 using System.Linq.Expressions;
 using System.Text.Json;
@@ -51,7 +52,7 @@ internal static class CatalogEndpoints
             GetAsync(database.Products.Where(product => product.Published), id, token));
 
         var admin = app.MapGroup(AdminProducts)
-            .RequireAuthorization(policy => policy.RequireRole(AdministratorProvisioning.Role));
+            .RequireStaffPermission(StaffPermissions.Catalog);
         admin.MapGet("", (string? category, string? q, int? page, int? pageSize,
             AccountsDbContext database, CancellationToken token) =>
             ListAsync(database.Products, category, q, page, pageSize, token));

@@ -1,3 +1,4 @@
+using KomputerServis.Api.Administration;
 using System.ComponentModel.DataAnnotations;
 using KomputerServis.Api.Accounts;
 using Microsoft.Data.Sqlite;
@@ -36,7 +37,7 @@ internal static class PromotionEndpoints
     internal static void MapPromotions(this WebApplication app)
     {
         var admin = app.MapGroup("/api/admin/promotions")
-            .RequireAuthorization(policy => policy.RequireRole(AdministratorProvisioning.Role));
+            .RequireStaffPermission(StaffPermissions.Marketing);
         admin.MapGet("", async (AccountsDbContext database, CancellationToken token) =>
             (await database.Promotions.AsNoTracking().OrderByDescending(item => item.StartsUtc)
                 .ThenBy(item => item.Id).Take(100).ToListAsync(token)).Select(View));

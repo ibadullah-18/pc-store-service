@@ -1,3 +1,4 @@
+using KomputerServis.Api.Administration;
 using System.ComponentModel.DataAnnotations;
 using KomputerServis.Api.Accounts;
 using Microsoft.EntityFrameworkCore;
@@ -46,7 +47,7 @@ internal static class BannerEndpoints
         app.MapGet("/api/store/banners", ListPublicAsync).RequireRateLimiting("catalog-public");
 
         var admin = app.MapGroup("/api/admin/banners")
-            .RequireAuthorization(policy => policy.RequireRole(AdministratorProvisioning.Role));
+            .RequireStaffPermission(StaffPermissions.Marketing);
         admin.MapGet("", async (AccountsDbContext database, CancellationToken token) =>
             (await database.StoreBanners.AsNoTracking().OrderBy(item => item.SortOrder)
                 .ThenBy(item => item.Id).Take(100).ToListAsync(token)).Select(View));

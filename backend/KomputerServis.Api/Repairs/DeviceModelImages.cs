@@ -1,3 +1,4 @@
+using KomputerServis.Api.Administration;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -20,7 +21,7 @@ internal static class DeviceModelImages
 
     internal static void MapDeviceModelImages(this WebApplication app) =>
         app.MapPut("/api/admin/device-model-images", UpdateAsync)
-            .RequireAuthorization(policy => policy.RequireRole(AdministratorProvisioning.Role));
+            .RequireStaffPermission(StaffPermissions.Repairs);
 
     internal static string Key(string type, string? brand, string model) =>
         Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(

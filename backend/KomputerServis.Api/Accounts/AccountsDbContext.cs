@@ -1,3 +1,4 @@
+using KomputerServis.Api.Administration;
 using KomputerServis.Api.Catalog;
 using KomputerServis.Api.Marketing;
 using KomputerServis.Api.Orders;
@@ -15,6 +16,7 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
     internal DbSet<StoreBranding> StoreBranding => Set<StoreBranding>();
     internal DbSet<Product> Products => Set<Product>();
     internal DbSet<Brand> Brands => Set<Brand>();
+    internal DbSet<StaffAccess> StaffAccess => Set<StaffAccess>();
     internal DbSet<CatalogFilter> CatalogFilters => Set<CatalogFilter>();
     internal DbSet<Order> Orders => Set<Order>();
     internal DbSet<Basket> Baskets => Set<Basket>();
@@ -38,6 +40,10 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
         var repairs = builder.Entity<RepairRequest>();
         repairs.HasIndex(repair => new { repair.CustomerId, repair.CreatedUtc });
         repairs.HasOne<CustomerAccount>().WithMany().HasForeignKey(repair => repair.CustomerId).OnDelete(DeleteBehavior.Restrict);
+
+        var staff = builder.Entity<StaffAccess>();
+        staff.HasKey(access => access.CustomerId);
+        staff.HasOne<CustomerAccount>().WithOne().HasForeignKey<StaffAccess>(access => access.CustomerId).OnDelete(DeleteBehavior.Cascade);
 
         var addresses = builder.Entity<SavedAddress>();
         addresses.HasIndex(address => address.CustomerId);
