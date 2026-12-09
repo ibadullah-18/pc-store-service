@@ -43,6 +43,14 @@ public sealed class RepairTests
         Assert.Equal(HttpStatusCode.Created, device.StatusCode);
         var deviceId = (await device.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
 
+        var picture = new { type = "desktop", model = "Ev kompüteri", imageUrl = "https://manufacturer.example.com/model.png" };
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await WriteAsync(owner, HttpMethod.Put, "/api/admin/device-model-images", picture)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await WriteAsync(admin, HttpMethod.Put, "/api/admin/device-model-images", picture)).StatusCode);
+        var savedDevice = await owner.GetFromJsonAsync<JsonElement>($"/api/accounts/devices/{deviceId}");
+        Assert.Equal(picture.imageUrl, savedDevice.GetProperty("imageUrl").GetString());
+
         using var request = await WriteAsync(owner, HttpMethod.Post, "/api/repairs",
             new { deviceId, problem = "Kompüter işə düşəndə ekran qara qalır." });
         Assert.Equal(HttpStatusCode.Created, request.StatusCode);

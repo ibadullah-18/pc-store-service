@@ -16,6 +16,7 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
     internal DbSet<Order> Orders => Set<Order>();
     internal DbSet<BuildBenchmark> BuildBenchmarks => Set<BuildBenchmark>();
     internal DbSet<CustomerDevice> CustomerDevices => Set<CustomerDevice>();
+    internal DbSet<DeviceModelImage> DeviceModelImages => Set<DeviceModelImage>();
     internal DbSet<RepairRequest> Repairs => Set<RepairRequest>();
 
     protected override void OnModelCreating(ModelBuilder builder)

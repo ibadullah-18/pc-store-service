@@ -75,3 +75,13 @@ Yığımı sifariş etmək üçün `POST /api/orders` sorğusunda `isPcBuild: tr
 Admin ölçülmüş oyun nəticələrini `POST /api/admin/pc-builds/benchmarks` vasitəsilə əlavə edə bilər. Nəticədə oyun adı, çözünürlük, qrafik ayarı, orta FPS və HTTPS mənbə ünvanı saxlanır. Nəticə yalnız həmin səkkiz hissə və onların cari texniki məlumatı ilə uyğunlaşanda göstərilir.
 
 Google girişini aktivləşdirmək üçün `Authentication__Google__ClientId` və `Authentication__Google__ClientSecret` verilir. Google OAuth tətbiqində açıq HTTPS API ünvanının `/signin-google` yolu icazəli geri çağırış kimi qeyd olunur. `GET /api/accounts/google/start` axını başladır. `/finish` ilk girişdə profil tələb edirsə, `POST /api/accounts/google/complete` qeydiyyat profili ilə çağırılır. Eyni e-poçtlu mövcud hesab avtomatik birləşdirilmir.
+
+Admin rəsmi model şəklinin HTTPS ünvanını `PUT /api/admin/device-model-images` vasitəsilə qeyd edə bilər. Şəkil cihazın növü, markası və modelinə görə seçilir. Uyğun qeyd yoxdursa, cihaz cavabında `imageUrl` boş olur.
+
+## Lokal Docker
+
+    docker compose -f compose.backend.yaml up --build --wait
+
+Miqrasiya xidməti uğurla bitdikdən sonra API lokal `http://127.0.0.1:8080` ünvanında işə düşür. `/health` prosesin işləməsini, `/health/ready` isə bazanın hazır olmasını göstərir. SQLite bazası və sessiya açarları Docker volume-da saxlanılır.
+
+Bu Compose konfiqurasiyası lokal yoxlama üçündür. Açıq mühitdə autentifikasiya, Google callback və müştəri trafiki etibarlı HTTPS ünvanı üzərindən qurulmalıdır. SQLite quruluşu bir API instansiyası üçündür.

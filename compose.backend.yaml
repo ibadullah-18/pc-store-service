@@ -1,0 +1,41 @@
+name: komputer-servis-backend
+
+x-backend: &backend
+  image: komputer-servis-api:local
+  build:
+    context: ./backend/KomputerServis.Api
+  environment:
+    ASPNETCORE_ENVIRONMENT: Production
+    ConnectionStrings__Accounts: Data Source=/data/accounts.db
+    DataProtection__KeyDirectory: /data/keys
+    AllowedHosts: localhost;127.0.0.1
+  volumes:
+    - backend-data:/data
+  tmpfs:
+    - /tmp
+  read_only: true
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  migrate:
+    <<: *backend
+    command: ["migrate"]
+  api:
+    <<: *backend
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--max-time", "3", "http://127.0.0.1:8080/health/ready"]
+      interval: 15s
+      timeout: 4s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  backend-data:

@@ -25,13 +25,18 @@ internal static class CustomerDeviceEndpoints
     {
         var devices = await Owned(database, user).OrderByDescending(device => device.CreatedUtc)
             .ThenBy(device => device.Id).ToListAsync(token);
-        return Results.Ok(devices.Select(View));
+        var profiles = devices.Select(device => new { Device = device, Details = DeviceDetails.FromSnapshot(device.Details) }).ToArray();
+        var keys = profiles.Select(profile => ModelKey(profile.Details)).Distinct().ToArray();
+        var images = await database.DeviceModelImages.AsNoTracking().Where(item => keys.Contains(item.Id))
+            .ToDictionaryAsync(item => item.Id, item => item.ImageUrl, token);
+        return Results.Ok(profiles.Select(profile =>
+            View(profile.Device, profile.Details, images.GetValueOrDefault(ModelKey(profile.Details)))));
     }
 
     private static async Task<IResult> GetAsync(Guid id, ClaimsPrincipal user, AccountsDbContext database, CancellationToken token)
     {
         var device = await Owned(database, user).SingleOrDefaultAsync(device => device.Id == id, token);
-        return device is null ? Results.NotFound() : Results.Ok(View(device));
+        return device is null ? Results.NotFound() : Results.Ok(await ViewAsync(device, database, token));
     }
 
     private static async Task<IResult> CreateAsync(DeviceDetails input, HttpRequest request, ClaimsPrincipal user,
@@ -45,7 +50,7 @@ internal static class CustomerDeviceEndpoints
         var device = new CustomerDevice { CustomerId = CustomerId(user), Details = input.AsSnapshot() };
         database.CustomerDevices.Add(device);
         await database.SaveChangesAsync(token);
-        return Results.Created($"/api/accounts/devices/{device.Id}", View(device));
+        return Results.Created($"/api/accounts/devices/{device.Id}", await ViewAsync(device, database, token));
     }
 
     private static async Task<IResult> ReplaceAsync(Guid id, DeviceDetails input, HttpRequest request,
@@ -81,6 +86,18 @@ internal static class CustomerDeviceEndpoints
     internal static IQueryable<CustomerDevice> Owned(AccountsDbContext database, ClaimsPrincipal user) =>
         database.CustomerDevices.AsNoTracking().Where(device => device.CustomerId == CustomerId(user));
 
-    private static object View(CustomerDevice device) =>
-        new { device.Id, device.CreatedUtc, Details = DeviceDetails.FromSnapshot(device.Details) };
+    private static async Task<object> ViewAsync(CustomerDevice device, AccountsDbContext database, CancellationToken token)
+    {
+        var details = DeviceDetails.FromSnapshot(device.Details);
+        var key = ModelKey(details);
+        var image = await database.DeviceModelImages.AsNoTracking().Where(item => item.Id == key)
+            .Select(item => item.ImageUrl).SingleOrDefaultAsync(token);
+        return View(device, details, image);
+    }
+
+    private static string ModelKey(DeviceDetails details) =>
+        DeviceModelImages.Key(details.Type, details.Brand, details.Model);
+
+    private static object View(CustomerDevice device, DeviceDetails details, string? imageUrl) =>
+        new { device.Id, device.CreatedUtc, Details = details, ImageUrl = imageUrl };
 }

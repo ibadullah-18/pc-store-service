@@ -304,6 +304,20 @@ namespace KomputerServis.Api.Accounts.Migrations
                     b.ToTable("CustomerDevices");
                 });
 
+            modelBuilder.Entity("KomputerServis.Api.Repairs.DeviceModelImage", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ImageUrl")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("DeviceModelImages");
+                });
+
             modelBuilder.Entity("KomputerServis.Api.Repairs.RepairRequest", b =>
                 {
                     b.Property<Guid>("Id")

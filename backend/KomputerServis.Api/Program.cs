@@ -1,5 +1,8 @@
 using System.Threading.RateLimiting;
+using KomputerServis.Api;
 using KomputerServis.Api.Accounts;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using KomputerServis.Api.Catalog;
 using KomputerServis.Api.Orders;
 using KomputerServis.Api.PcBuilds;
@@ -16,10 +19,17 @@ if (grantAdministrator && (args.Length != 2 || string.IsNullOrWhiteSpace(args[1]
     return;
 }
 
-var builder = WebApplication.CreateBuilder(grantAdministrator ? [] : args);
+var migrate = args is ["migrate"];
+var builder = WebApplication.CreateBuilder(grantAdministrator || migrate ? [] : args);
 
 builder.Services.AddOpenApi();
-builder.Services.AddHealthChecks();
+builder.Services.AddHealthChecks()
+    .AddCheck<DatabaseReadiness>("database", tags: ["ready"], timeout: TimeSpan.FromSeconds(3));
+var dataProtection = builder.Services.AddDataProtection().SetApplicationName("KomputerServis");
+if (builder.Configuration["DataProtection:KeyDirectory"] is { Length: > 0 } keyDirectory)
+{
+    dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keyDirectory));
+}
 builder.Services.AddValidation();
 builder.Services.Configure<AccountEmailOptions>(builder.Configuration.GetSection("AccountEmail"));
 builder.Services.AddScoped<IEmailSender<CustomerAccount>, AccountEmailSender>();
@@ -87,6 +97,13 @@ builder.Services.Configure<StoreSettings>(builder.Configuration.GetSection(Store
 
 var app = builder.Build();
 
+if (migrate)
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<AccountsDbContext>().Database.MigrateAsync();
+    return;
+}
+
 if (grantAdministrator)
 {
     await using var scope = app.Services.CreateAsyncScope();
@@ -130,7 +147,8 @@ app.MapGet("/api/accounts/me", AccountSessionEndpoints.GetProfileAsync)
 app.MapPost("/api/accounts/logout", AccountSessionEndpoints.LogoutAsync)
     .RequireAuthorization()
     .WithName("LogoutAccount");
-app.MapHealthChecks("/health");
+app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false });
+app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
 app.MapPut("/api/admin/store/settings", StoreSettingsEndpoints.UpdateAsync)
     .RequireAuthorization(policy => policy.RequireRole(AdministratorProvisioning.Role))
     .WithName("UpdateStoreSettings");
@@ -143,5 +161,6 @@ app.MapOrders();
 app.MapPcBuilds();
 app.MapBenchmarks();
 app.MapCustomerDevices();
+app.MapDeviceModelImages();
 app.MapRepairs();
 app.Run();
