@@ -29,3 +29,5 @@ SQLite hesab bazasını hazırlamaq üçün layihənin kökündən EF Core CLI i
 API işə düşəndə `POST /api/accounts/register` e-poçt, parol və profil məlumatlarını qəbul edir. Lokal nümunə üçün `backend/tests/Registration.Smoke.ps1` faylına baxın. Bu skript yeni test hesabı yaradır və təmiz, lokal API instansiyası üçün nəzərdə tutulub.
 
     dotnet test KomputerServis.slnx
+
+E-poçtu təsdiqlənmiş hesab `POST /api/accounts/login` ilə HTTPS sessiyası açır və `GET /api/accounts/me` ilə profilini oxuyur. `POST /api/accounts/logout` sorğusuna `X-KomputerServis-Request: 1` başlığı əlavə edilir. `POST /api/accounts/confirm-email` Identity tərəfindən yaradılan təsdiq tokenini qəbul edir. Tokenin müştəriyə e-poçtla göndərilməsi ayrıca inteqrasiya mərhələsidir.
