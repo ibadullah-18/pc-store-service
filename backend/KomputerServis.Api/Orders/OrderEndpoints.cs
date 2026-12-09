@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using KomputerServis.Api.Accounts;
+using KomputerServis.Api.Marketing;
 using KomputerServis.Api.PcBuilds;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -19,10 +20,11 @@ internal static class OrderEndpoints
         [property: StringLength(500)] string? Note,
         LineInput[] Items,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IsPcBuild = false,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? BasketVersion = null);
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? BasketVersion = null,
+        [property: StringLength(32), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? PromoCode = null);
 
     internal sealed record LineInput(Guid ProductId, int Quantity);
-    internal sealed record BasketCheckout(Guid RequestId, string Address, string? Metro, string? Note, long Version);
+    internal sealed record BasketCheckout(Guid RequestId, string Address, string? Metro, string? Note, long Version, string? PromoCode);
 
     internal static async Task<IResult> CheckoutBasketAsync(BasketCheckout request, ClaimsPrincipal user, HttpRequest http,
         HttpResponse response, AccountsDbContext database, CancellationToken token)
@@ -48,7 +50,7 @@ internal static class OrderEndpoints
 
         var items = existing?.Items.Select(line => new LineInput(line.ProductId, line.Quantity)).ToArray() ?? basket!.Items();
         return await CreateCoreAsync(new Checkout(request.RequestId, request.Address, request.Metro, request.Note, items,
-            BasketVersion: request.Version), user, http, response, database, token, basket);
+            BasketVersion: request.Version, PromoCode: request.PromoCode), user, http, response, database, token, basket);
     }
     internal sealed record StatusInput(string Status);
 
@@ -91,6 +93,7 @@ internal static class OrderEndpoints
         input = input with
         {
             Address = input.Address.Trim(), Metro = Optional(input.Metro), Note = Optional(input.Note),
+            PromoCode = PromotionEndpoints.NormalizeCode(input.PromoCode),
             Items = input.Items.OrderBy(item => item.ProductId).ToArray()
         };
         var customerId = CustomerId(user);
@@ -137,11 +140,26 @@ internal static class OrderEndpoints
             });
         }
 
+        var subtotal = items.Sum(item => (long)item.UnitPriceMinor * item.Quantity);
+        var promotion = await PromotionEndpoints.FindEligibleAsync(database, input.PromoCode, subtotal, cancellationToken);
+        var discount = promotion?.Discount(subtotal) ?? 0;
+        if (input.PromoCode is not null && discount == 0)
+        {
+            return Results.Conflict(new { code = "promo-unavailable" });
+        }
+
+        if (promotion is not null && discount > 0)
+        {
+            promotion.Uses++;
+            promotion.Version++;
+        }
+
         var order = new Order
         {
             CustomerId = customerId, RequestId = input.RequestId, RequestHash = hash,
             Address = input.Address, Metro = input.Metro, Note = input.Note,
-            TotalMinor = items.Sum(item => (long)item.UnitPriceMinor * item.Quantity), Items = items
+            TotalMinor = subtotal - discount, DiscountMinor = discount,
+            PromotionTitle = discount > 0 ? promotion!.Title : null, PromoCode = input.PromoCode, Items = items
         };
         database.Orders.Add(order);
         if (basket is not null)
@@ -296,6 +314,10 @@ internal static class OrderEndpoints
         DateTime CreatedUtc, DateTime UpdatedUtc, IEnumerable<LineView> Items, IEnumerable<TimelineEntry> Timeline)
     {
         public string Currency => "AZN";
+        public long SubtotalMinor => TotalMinor + DiscountMinor;
+        public long DiscountMinor { get; init; }
+        public string? PromotionTitle { get; init; }
+        public string? PromoCode { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? CustomerName { get; init; }
@@ -314,7 +336,10 @@ internal static class OrderEndpoints
         return new OrderView(order.Id, order.Status, order.Address, order.Metro, order.Note, order.TotalMinor,
             created, DateTime.SpecifyKind(order.UpdatedUtc, DateTimeKind.Utc),
             order.Items.Select(item => new LineView(item.ProductId, item.Sku, item.Name, item.UnitPriceMinor, item.Quantity)),
-            timeline);
+            timeline)
+        {
+            DiscountMinor = order.DiscountMinor, PromotionTitle = order.PromotionTitle, PromoCode = order.PromoCode
+        };
     }
 
     private static string CustomerId(ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.NameIdentifier)!;

@@ -11,6 +11,9 @@ internal sealed class Order
     public string? Note { get; init; }
     public string Status { get; set; } = "pending";
     public long TotalMinor { get; init; }
+    public long DiscountMinor { get; init; }
+    public string? PromotionTitle { get; init; }
+    public string? PromoCode { get; init; }
     public DateTime CreatedUtc { get; init; } = DateTime.UtcNow;
     public DateTime UpdatedUtc { get; set; } = DateTime.UtcNow;
     public List<OrderLine> Items { get; init; } = [];

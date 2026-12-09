@@ -1,6 +1,8 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using System.Text.Json;
 using KomputerServis.Api.Accounts;
+using KomputerServis.Api.Marketing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,6 +22,15 @@ internal static class BasketEndpoints
 {
     internal sealed record Update(long? Version, OrderEndpoints.LineInput[] Items);
 
+    internal sealed record Quote([property: StringLength(32)] string? PromoCode);
+
+    private sealed record Line(Guid ProductId, int Quantity, string? Name, int? UnitPriceMinor, bool Available, long? LineTotalMinor);
+
+    private sealed record BasketView(long Version, Line[] Items, long SubtotalMinor)
+    {
+        public string Currency => "AZN";
+    }
+
     internal static void MapBasket(this WebApplication app)
     {
         var basket = app.MapGroup("/api/basket").RequireAuthorization();
@@ -30,6 +41,7 @@ internal static class BasketEndpoints
         });
         basket.MapGet("", GetAsync);
         basket.MapPut("", UpdateAsync).RequireRateLimiting("basket-write");
+        basket.MapPost("/quote", QuoteAsync).RequireRateLimiting("basket-write");
         basket.MapPost("/checkout", OrderEndpoints.CheckoutBasketAsync).RequireRateLimiting("order-write");
     }
 
@@ -87,7 +99,39 @@ internal static class BasketEndpoints
         return Results.Ok(await ViewAsync(basket, database, token));
     }
 
-    private static async Task<object> ViewAsync(Basket? basket, AccountsDbContext database, CancellationToken token)
+    private static async Task<IResult> QuoteAsync(Quote input, HttpRequest request, ClaimsPrincipal user,
+        AccountsDbContext database, CancellationToken token)
+    {
+        if (request.Headers["X-KomputerServis-Request"] != "1"
+            || !Validator.TryValidateObject(input, new ValidationContext(input), null, true))
+        {
+            return Results.BadRequest();
+        }
+
+        var customerId = user.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        var basket = await database.Baskets.AsNoTracking().SingleOrDefaultAsync(row => row.CustomerId == customerId, token);
+        var view = await ViewAsync(basket, database, token);
+        if (view.Items.Length == 0 || view.Items.Any(item => !item.Available))
+        {
+            return Results.Conflict(new { code = "basket-unavailable" });
+        }
+
+        var code = PromotionEndpoints.NormalizeCode(input.PromoCode);
+        var promotion = await PromotionEndpoints.FindEligibleAsync(database, code, view.SubtotalMinor, token);
+        var discount = promotion?.Discount(view.SubtotalMinor) ?? 0;
+        if (code is not null && discount == 0)
+        {
+            return Results.Conflict(new { code = "promo-unavailable" });
+        }
+
+        return Results.Ok(new
+        {
+            view.Version, view.Items, view.SubtotalMinor, DiscountMinor = discount,
+            TotalMinor = view.SubtotalMinor - discount, PromotionTitle = discount > 0 ? promotion!.Title : null, view.Currency
+        });
+    }
+
+    private static async Task<BasketView> ViewAsync(Basket? basket, AccountsDbContext database, CancellationToken token)
     {
         var items = basket?.Items() ?? [];
         var ids = items.Select(item => item.ProductId).ToArray();
@@ -96,14 +140,10 @@ internal static class BasketEndpoints
         var lines = items.Select(item =>
         {
             var product = products.GetValueOrDefault(item.ProductId);
-            return new
-            {
-                item.ProductId, item.Quantity, Name = product?.Name, UnitPriceMinor = product?.PriceMinor,
-                Available = product is not null && product.Stock >= item.Quantity,
-                LineTotalMinor = item.Quantity * (long?)product?.PriceMinor
-            };
+            return new Line(item.ProductId, item.Quantity, product?.Name, product?.PriceMinor,
+                product is not null && product.Stock >= item.Quantity, item.Quantity * (long?)product?.PriceMinor);
         }).ToArray();
 
-        return new { Version = basket?.Version ?? 0, Items = lines, SubtotalMinor = lines.Sum(line => line.LineTotalMinor ?? 0), Currency = "AZN" };
+        return new BasketView(basket?.Version ?? 0, lines, lines.Sum(line => line.LineTotalMinor ?? 0));
     }
 }

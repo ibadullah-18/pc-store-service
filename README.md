@@ -93,3 +93,11 @@ Parol bərpası üçün `AccountEmail__PasswordResetPage` HTTPS səhifəsini kon
 Sifariş detalları status dəyişikliklərinin tarixçəsini göstərir. Admin detal sorğusu çatdırılma üçün müştərinin əlaqə nömrəsini də qaytarır.
 
 Səbət üçün `GET /api/basket` və `PUT /api/basket` istifadə edilir. Dəyişiklik üçün son oxunan `version` və `items` göndərilir. `POST /api/basket/checkout` səbətin həmin versiyasını sifarişə çevirir və uğurlu əməliyyatda səbəti boşaldır. Sifariş yazılmadıqda səbət və stok saxlanılır. Admin sifariş siyahısında `status`, `page` və `pageSize` filtrləri var. `completed` statusu təhvil verilmiş sifarişi ifadə edir.
+
+## Kampaniyalar və bannerlər
+
+Admin `/api/admin/promotions` vasitəsilə faiz endirimi yaradır və dəyişir. Kod boşdursa, kampaniya uyğun sifarişlərə avtomatik tətbiq edilir. Kod göndərilmədikdə uyğun avtomatik kampaniyalar arasından ən yüksək faiz seçilir. Bir sifarişə bir endirim tətbiq edilir. Kampaniya üçün aktiv tarix aralığı, minimum səbət məbləği və maksimum istifadə sayı verilə bilər. İstifadə sayı sifariş yaradıldıqda artır və sifariş ləğv ediləndə geri açılmır.
+
+`POST /api/basket/quote` səbətdəki cari qiymətləri, endirimi və yekunu göstərir. İstəyə bağlı `promoCode` həm qiymət təklifində, həm də checkout sorğusunda göndərilir. Son qiymət sifariş yaradılarkən yenidən hesablanır. Məbləğlər qəpiklə qaytarılır.
+
+Admin bannerləri `/api/admin/banners` vasitəsilə yaradır, planlaşdırır, sıralayır və silir. Açıq `GET /api/store/banners` yalnız hazırda aktiv bannerləri qaytarır.

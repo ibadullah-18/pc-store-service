@@ -104,6 +104,16 @@ public sealed class OrderingTests
         using var second = concurrent[1];
         Assert.Equal(new[] { HttpStatusCode.Created, HttpStatusCode.Conflict },
             concurrent.Select(response => response.StatusCode).Order().ToArray());
+        var accepted = concurrent.Single(response => response.StatusCode == HttpStatusCode.Created);
+        var activeOrder = (await accepted.Content.ReadFromJsonAsync<OrderView>())!;
+        foreach (var status in new[] { "confirmed", "shipped", "completed" })
+        {
+            Assert.Equal(HttpStatusCode.NoContent, (await WriteAsync(admin, HttpMethod.Put,
+                $"/api/admin/orders/{activeOrder.Id}/status", new { status })).StatusCode);
+        }
+
+        var completed = await admin.GetFromJsonAsync<OrderView[]>("/api/admin/orders?status=completed&page=1&pageSize=1");
+        Assert.Equal(activeOrder.Id, Assert.Single(completed!).Id);
         Assert.Equal(1, (await buyer.GetFromJsonAsync<ProductView>($"/api/catalog/products/{product.Id}"))!.Stock);
     }
 

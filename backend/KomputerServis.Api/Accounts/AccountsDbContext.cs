@@ -1,4 +1,5 @@
 using KomputerServis.Api.Catalog;
+using KomputerServis.Api.Marketing;
 using KomputerServis.Api.Orders;
 using KomputerServis.Api.PcBuilds;
 using KomputerServis.Api.Repairs;
@@ -15,6 +16,8 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
     internal DbSet<Product> Products => Set<Product>();
     internal DbSet<Order> Orders => Set<Order>();
     internal DbSet<Basket> Baskets => Set<Basket>();
+    internal DbSet<Promotion> Promotions => Set<Promotion>();
+    internal DbSet<StoreBanner> StoreBanners => Set<StoreBanner>();
     internal DbSet<BuildBenchmark> BuildBenchmarks => Set<BuildBenchmark>();
     internal DbSet<CustomerDevice> CustomerDevices => Set<CustomerDevice>();
     internal DbSet<DeviceModelImage> DeviceModelImages => Set<DeviceModelImage>();
@@ -32,6 +35,11 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
         var repairs = builder.Entity<RepairRequest>();
         repairs.HasIndex(repair => new { repair.CustomerId, repair.CreatedUtc });
         repairs.HasOne<CustomerAccount>().WithMany().HasForeignKey(repair => repair.CustomerId).OnDelete(DeleteBehavior.Restrict);
+
+        var promotions = builder.Entity<Promotion>();
+        promotions.HasIndex(item => item.Code).IsUnique();
+        promotions.Property(item => item.Version).IsConcurrencyToken();
+        builder.Entity<StoreBanner>().HasIndex(item => new { item.Enabled, item.StartsUtc, item.EndsUtc });
 
         var baskets = builder.Entity<Basket>();
         baskets.HasKey(basket => basket.CustomerId);
