@@ -37,7 +37,7 @@ internal static class CatalogEndpoints
 
     internal static void MapCatalog(this WebApplication app)
     {
-        var catalog = app.MapGroup("/api/catalog");
+        var catalog = app.MapGroup("/api/catalog").RequireRateLimiting("catalog-public");
         catalog.MapGet("/categories", () => Categories);
         catalog.MapGet("/products", (string? category, string? q, int? page, int? pageSize,
             AccountsDbContext database, CancellationToken token) =>

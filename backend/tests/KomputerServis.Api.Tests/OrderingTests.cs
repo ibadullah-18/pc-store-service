@@ -37,6 +37,15 @@ public sealed class OrderingTests
         Assert.Equal(HttpStatusCode.NoContent, await LoginAsync(buyer, "buyer@example.com", password));
         Assert.Equal(HttpStatusCode.NoContent, await LoginAsync(stranger, "stranger@example.com", password));
 
+        for (var attempt = 0; attempt < 12; attempt++)
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, (await WriteAsync(stranger, HttpMethod.Post, "/api/orders",
+                new { requestId = Guid.Empty, address = "Bakı", items = Array.Empty<Line>() })).StatusCode);
+        }
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await WriteAsync(stranger, HttpMethod.Post, "/api/orders",
+            new { requestId = Guid.Empty, address = "Bakı", items = Array.Empty<Line>() })).StatusCode);
+
         using var productResult = await WriteAsync(admin, HttpMethod.Post, "/api/admin/catalog/products",
             new { sku = "TEST-1", name = "Prosessor", category = "component", priceMinor = 45000, stock = 3, published = true });
         Assert.Equal(HttpStatusCode.Created, productResult.StatusCode);
@@ -73,7 +82,7 @@ public sealed class OrderingTests
 
         var concurrent = await Task.WhenAll(
             WriteAsync(buyer, HttpMethod.Post, "/api/orders", checkout with { RequestId = Guid.NewGuid() }),
-            WriteAsync(stranger, HttpMethod.Post, "/api/orders", checkout with { RequestId = Guid.NewGuid() }));
+            WriteAsync(admin, HttpMethod.Post, "/api/orders", checkout with { RequestId = Guid.NewGuid() }));
         using var first = concurrent[0];
         using var second = concurrent[1];
         Assert.Equal(new[] { HttpStatusCode.Created, HttpStatusCode.Conflict },

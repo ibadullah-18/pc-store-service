@@ -26,7 +26,7 @@ internal static class OrderEndpoints
     internal static void MapOrders(this WebApplication app)
     {
         var orders = app.MapGroup("/api/orders").RequireAuthorization();
-        orders.MapPost("", CreateAsync);
+        orders.MapPost("", CreateAsync).RequireRateLimiting("order-write");
         orders.MapGet("", (ClaimsPrincipal user, AccountsDbContext database, HttpResponse response,
             CancellationToken token) => ListAsync(database.Orders.Where(order => order.CustomerId == CustomerId(user)),
             response, token));

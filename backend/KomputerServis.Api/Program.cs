@@ -1,4 +1,3 @@
-using System.Threading.RateLimiting;
 using KomputerServis.Api;
 using KomputerServis.Api.Accounts;
 using Microsoft.AspNetCore.DataProtection;
@@ -22,6 +21,7 @@ if (grantAdministrator && (args.Length != 2 || string.IsNullOrWhiteSpace(args[1]
 var migrate = args is ["migrate"];
 var builder = WebApplication.CreateBuilder(grantAdministrator || migrate ? [] : args);
 
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 128 * 1024);
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks()
     .AddCheck<DatabaseReadiness>("database", tags: ["ready"], timeout: TimeSpan.FromSeconds(3));
@@ -86,13 +86,7 @@ builder.Services.ConfigureApplicationCookie(options =>
         return Task.CompletedTask;
     };
 });
-builder.Services.AddRateLimiter(options =>
-{
-    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.AddPolicy("account-public", context => RateLimitPartition.GetFixedWindowLimiter(
-        context.Connection.RemoteIpAddress?.MapToIPv6().ToString() ?? "unknown",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
-});
+builder.Services.AddApiTrafficLimits();
 builder.Services.Configure<StoreSettings>(builder.Configuration.GetSection(StoreSettings.SectionName));
 
 var app = builder.Build();
@@ -128,6 +122,9 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseRateLimiter();
 app.MapPost("/api/accounts/register", RegistrationEndpoint.RegisterAsync)
     .RequireRateLimiting("account-public")

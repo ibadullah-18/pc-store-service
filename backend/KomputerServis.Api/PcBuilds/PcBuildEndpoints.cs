@@ -9,8 +9,8 @@ internal static class PcBuildEndpoints
 
     internal static void MapPcBuilds(this WebApplication app)
     {
-        app.MapPost("/api/pc-builds/check", CheckAsync);
-        app.MapGet("/api/pc-builds/parts", ListAsync);
+        app.MapPost("/api/pc-builds/check", CheckAsync).RequireRateLimiting("catalog-public");
+        app.MapGet("/api/pc-builds/parts", ListAsync).RequireRateLimiting("catalog-public");
         app.MapPut("/api/admin/catalog/products/{id:guid}/pc-spec", SetSpecAsync)
             .RequireAuthorization(policy => policy.RequireRole(AdministratorProvisioning.Role));
     }

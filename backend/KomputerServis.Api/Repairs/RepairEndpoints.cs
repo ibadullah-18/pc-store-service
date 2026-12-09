@@ -24,8 +24,8 @@ internal static class RepairEndpoints
         repairs.MapGet("", (ClaimsPrincipal user, AccountsDbContext database, CancellationToken token) =>
             ListAsync(Owned(database, user), token));
         repairs.MapGet("/{id:guid}", GetCustomerAsync);
-        repairs.MapPost("/{id:guid}/messages", AddMessageAsync);
-        repairs.MapPost("/{id:guid}/handoff", HandoffAsync);
+        repairs.MapPost("/{id:guid}/messages", AddMessageAsync).RequireRateLimiting("repair-ai");
+        repairs.MapPost("/{id:guid}/handoff", HandoffAsync).RequireRateLimiting("repair-ai");
 
         var admin = app.MapGroup("/api/admin/repairs")
             .RequireAuthorization(policy => policy.RequireRole(AdministratorProvisioning.Role));
