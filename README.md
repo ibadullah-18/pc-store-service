@@ -43,3 +43,9 @@ Mağaza ayarlarını oxumazdan əvvəl verilənlər bazası miqrasiyalarını t�
     dotnet run --project backend/KomputerServis.Api -- grant-admin owner@example.com
 
 Rol veriləndən sonra həmin hesabla yenidən daxil olun. `PUT /api/admin/store/settings` mağaza adını, HTTPS loqo və ikon ünvanlarını və WhatsApp nömrəsini yeniləyir. Sorğuya `X-KomputerServis-Request: 1` başlığı əlavə edilir. Bu tam yeniləmədir. Boş loqo, ikon və ya nömrə sahəsi əvvəlki dəyəri silir. Dəyişikliklər `GET /api/store/settings` ünvanından görünür.
+
+## Kataloq
+
+Üç məhsul kateqoriyası mövcuddur: `computer`, `accessory`, `component`. Açıq kataloq `GET /api/catalog/products` ünvanında `category`, `q`, `page` və `pageSize` parametrlərini qəbul edir. Yalnız dərc edilmiş məhsullar görünür.
+
+Admin məhsulları `/api/admin/catalog/products` ünvanında idarə edir. Qiymət `priceMinor` sahəsində qəpiklə saxlanılır. Məsələn, 499,90 AZN üçün 49990 göndərilir. Məhsulu dəyişmək üçün son oxunan `version` dəyəri göndərilir. Köhnə versiya ilə yazı cəhdi HTTP 409 qaytarır. Məhsulu kataloqdan gizlətmək üçün `published` sahəsini false edin.
