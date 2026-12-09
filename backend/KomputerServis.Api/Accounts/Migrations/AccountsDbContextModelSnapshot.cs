@@ -127,10 +127,51 @@ namespace KomputerServis.Api.Accounts.Migrations
                     b.ToTable("SavedAddresses");
                 });
 
+            modelBuilder.Entity("KomputerServis.Api.Catalog.Brand", b =>
+                {
+                    b.Property<string>("Slug")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Slug");
+
+                    b.ToTable("Brands");
+                });
+
+            modelBuilder.Entity("KomputerServis.Api.Catalog.CatalogFilter", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ValuesJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("CatalogFilters");
+                });
+
             modelBuilder.Entity("KomputerServis.Api.Catalog.Product", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("BrandSlug")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Category")
@@ -138,6 +179,12 @@ namespace KomputerServis.Api.Accounts.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Description")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DetailsJson")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MediaJson")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
@@ -173,6 +220,8 @@ namespace KomputerServis.Api.Accounts.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BrandSlug");
+
                     b.HasIndex("Sku")
                         .IsUnique();
 
@@ -184,6 +233,25 @@ namespace KomputerServis.Api.Accounts.Migrations
 
                             t.HasCheckConstraint("CK_Products_Stock", "Stock >= 0");
                         });
+                });
+
+            modelBuilder.Entity("KomputerServis.Api.Catalog.ProductFilterValue", b =>
+                {
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FilterKey")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ProductId", "FilterKey");
+
+                    b.HasIndex("FilterKey", "Value");
+
+                    b.ToTable("ProductFilterValue");
                 });
 
             modelBuilder.Entity("KomputerServis.Api.Marketing.Promotion", b =>
@@ -720,6 +788,29 @@ namespace KomputerServis.Api.Accounts.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("KomputerServis.Api.Catalog.Product", b =>
+                {
+                    b.HasOne("KomputerServis.Api.Catalog.Brand", null)
+                        .WithMany()
+                        .HasForeignKey("BrandSlug")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("KomputerServis.Api.Catalog.ProductFilterValue", b =>
+                {
+                    b.HasOne("KomputerServis.Api.Catalog.CatalogFilter", null)
+                        .WithMany()
+                        .HasForeignKey("FilterKey")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KomputerServis.Api.Catalog.Product", null)
+                        .WithMany("FilterValues")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("KomputerServis.Api.Marketing.StoreBanner", b =>
                 {
                     b.HasOne("KomputerServis.Api.Marketing.Promotion", null)
@@ -837,6 +928,11 @@ namespace KomputerServis.Api.Accounts.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("KomputerServis.Api.Catalog.Product", b =>
+                {
+                    b.Navigation("FilterValues");
                 });
 
             modelBuilder.Entity("KomputerServis.Api.Orders.Order", b =>

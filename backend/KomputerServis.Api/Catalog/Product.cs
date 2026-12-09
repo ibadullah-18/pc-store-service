@@ -14,4 +14,8 @@ internal sealed class Product
     public long Version { get; set; }
     public string? PcPartKind { get; set; }
     public string? PcSpecification { get; set; }
+    public string? BrandSlug { get; set; }
+    public string? DetailsJson { get; set; }
+    public string? MediaJson { get; set; }
+    public List<ProductFilterValue> FilterValues { get; } = [];
 }

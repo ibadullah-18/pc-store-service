@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using KomputerServis.Api.Accounts;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -50,6 +51,24 @@ public sealed class CatalogTests
         Assert.Equal(HttpStatusCode.NoContent, (await WriteAsync(admin, HttpMethod.Put, adminUrl, published)).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await WriteAsync(admin, HttpMethod.Put, adminUrl, published)).StatusCode);
 
+        Assert.Equal(HttpStatusCode.OK, (await WriteJsonAsync(admin, "/api/admin/catalog/brands/amd", new { name = "AMD" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await WriteJsonAsync(admin, "/api/admin/catalog/filters/socket",
+            new { name = "Soket", values = new[] { "AM5", "AM4" } })).StatusCode);
+        using var addedContent = await WriteJsonAsync(admin, $"/api/admin/catalog/products/{product.Id}/content", new
+        {
+            brand = "amd",
+            details = new[] { new { label = "CPU soketi", value = "AM5" } },
+            media = new[] { new { type = "video", url = "https://shop.example.com/ryzen.mp4" } },
+            filters = new[] { new { key = "socket", value = "AM5" } }
+        });
+        Assert.Equal(HttpStatusCode.NoContent, addedContent.StatusCode);
+        var content = await visitor.GetFromJsonAsync<JsonElement>(publicUrl);
+        Assert.Equal("amd", content.GetProperty("brand").GetString());
+        Assert.Equal("video", Assert.Single(content.GetProperty("media").EnumerateArray()).GetProperty("type").GetString());
+        Assert.Equal("AM5", Assert.Single(content.GetProperty("details").EnumerateArray()).GetProperty("value").GetString());
+        Assert.Single((await visitor.GetFromJsonAsync<ProductPage>("/api/catalog/products?brand=amd&filter=socket%3AAM5"))!.Items);
+        Assert.Empty((await visitor.GetFromJsonAsync<ProductPage>("/api/catalog/products?brand=amd&filter=socket%3AAM4"))!.Items);
+
         var visible = await visitor.GetFromJsonAsync<ProductOutput>(publicUrl);
         Assert.NotNull(visible);
         Assert.Equal(3, visible.Stock);
@@ -58,7 +77,7 @@ public sealed class CatalogTests
         Assert.Empty((await visitor.GetFromJsonAsync<ProductPage>("/api/catalog/products?category=accessory"))!.Items);
 
         Assert.Equal(HttpStatusCode.NoContent, (await WriteAsync(admin, HttpMethod.Put, adminUrl,
-            published with { Published = false, Version = visible.Version })).StatusCode);
+            published with { Published = false, Version = visible.Version, Stock = 2 })).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(publicUrl)).StatusCode);
     }
 
@@ -67,6 +86,13 @@ public sealed class CatalogTests
         var request = new HttpRequestMessage(method, url) { Content = JsonContent.Create(body) };
         request.Headers.Add("X-KomputerServis-Request", "1");
         return client.SendAsync(request);
+    }
+
+    private static async Task<HttpResponseMessage> WriteJsonAsync(HttpClient client, string url, object content)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Put, url) { Content = JsonContent.Create(content) };
+        request.Headers.Add("X-KomputerServis-Request", "1");
+        return await client.SendAsync(request);
     }
 
     private sealed record ProductInput(string Sku, string Name, string Category, int PriceMinor, int Stock, bool Published, long? Version);

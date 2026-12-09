@@ -14,6 +14,8 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
 {
     internal DbSet<StoreBranding> StoreBranding => Set<StoreBranding>();
     internal DbSet<Product> Products => Set<Product>();
+    internal DbSet<Brand> Brands => Set<Brand>();
+    internal DbSet<CatalogFilter> CatalogFilters => Set<CatalogFilter>();
     internal DbSet<Order> Orders => Set<Order>();
     internal DbSet<Basket> Baskets => Set<Basket>();
     internal DbSet<SavedAddress> SavedAddresses => Set<SavedAddress>();
@@ -62,6 +64,14 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
         builder.Entity<OrderLine>().HasOne<Product>().WithMany().HasForeignKey(item => item.ProductId).OnDelete(DeleteBehavior.Restrict);
 
         var products = builder.Entity<Product>();
+        builder.Entity<Brand>().HasKey(brand => brand.Slug);
+        builder.Entity<CatalogFilter>().HasKey(filter => filter.Key);
+        var filterValues = builder.Entity<ProductFilterValue>();
+        filterValues.HasKey(item => new { item.ProductId, item.FilterKey });
+        filterValues.HasOne<CatalogFilter>().WithMany().HasForeignKey(item => item.FilterKey).OnDelete(DeleteBehavior.Restrict);
+        filterValues.HasIndex(item => new { item.FilterKey, item.Value });
+        products.HasMany(product => product.FilterValues).WithOne().HasForeignKey(item => item.ProductId);
+        products.HasOne<Brand>().WithMany().HasForeignKey(product => product.BrandSlug).OnDelete(DeleteBehavior.Restrict);
         products.HasIndex(product => product.Sku).IsUnique();
         products.HasIndex(product => new { product.Published, product.Category, product.SearchName, product.Id });
         products.Property(product => product.Version).IsConcurrencyToken();

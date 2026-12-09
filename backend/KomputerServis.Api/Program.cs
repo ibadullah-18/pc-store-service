@@ -189,6 +189,7 @@ app.MapGet("/api/store/settings", StoreSettingsEndpoints.GetAsync)
 app.MapGoogleAccounts();
 app.MapPasswordRecovery();
 app.MapCatalog();
+app.MapCatalogContent();
 app.MapOrders();
 app.MapBasket();
 app.MapAddresses();
