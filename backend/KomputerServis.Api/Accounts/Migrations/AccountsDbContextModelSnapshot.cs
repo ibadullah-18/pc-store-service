@@ -265,6 +265,12 @@ namespace KomputerServis.Api.Accounts.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("AiSummary")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ConversationVersion")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime>("CreatedUtc")
                         .HasColumnType("TEXT");
 
@@ -279,11 +285,18 @@ namespace KomputerServis.Api.Accounts.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("HandedOffUtc")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Problem")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Transcript")
                         .IsRequired()
                         .HasColumnType("TEXT");
 

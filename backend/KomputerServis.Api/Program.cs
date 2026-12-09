@@ -23,6 +23,9 @@ builder.Services.AddValidation();
 builder.Services.Configure<AccountEmailOptions>(builder.Configuration.GetSection("AccountEmail"));
 builder.Services.AddScoped<IEmailSender<CustomerAccount>, AccountEmailSender>();
 builder.Services.AddScoped<AccountConfirmation>();
+builder.Services.Configure<RepairAiOptions>(builder.Configuration.GetSection("RepairAi"));
+builder.Services.AddHttpClient("repair-ai", client => client.Timeout = TimeSpan.FromSeconds(20));
+builder.Services.AddScoped<RepairAssistant>();
 builder.Services.AddDbContext<AccountsDbContext>(options => options.UseSqlite(
     builder.Configuration.GetConnectionString("Accounts")
     ?? $"Data Source={Path.Combine(builder.Environment.ContentRootPath, "accounts.db")}"));

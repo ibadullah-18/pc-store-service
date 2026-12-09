@@ -42,6 +42,12 @@ internal sealed class RepairRequest
     public required string DeviceSnapshot { get; init; }
     public required string Problem { get; init; }
     public string Status { get; set; } = "submitted";
+    public string Transcript { get; set; } = "[]";
+    public string? AiSummary { get; set; }
+    public DateTime? HandedOffUtc { get; set; }
+    public long ConversationVersion { get; set; }
+
+    internal RepairMessage[] Messages() => JsonSerializer.Deserialize<RepairMessage[]>(Transcript)!;
     public DateTime CreatedUtc { get; init; } = DateTime.UtcNow;
     public DateTime UpdatedUtc { get; set; } = DateTime.UtcNow;
 }

@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
+using System.Text.Json;
 using KomputerServis.Api.Accounts;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -12,6 +13,8 @@ internal static class RepairEndpoints
         [property: Required, StringLength(4000)] string Problem);
 
     internal sealed record StatusInput(string Status);
+    internal sealed record MessageInput([property: Required, StringLength(1500)] string Text, bool AllowAiProcessing);
+    internal sealed record HandoffInput(bool AllowAiProcessing);
 
     internal static void MapRepairs(this WebApplication app)
     {
@@ -21,6 +24,8 @@ internal static class RepairEndpoints
         repairs.MapGet("", (ClaimsPrincipal user, AccountsDbContext database, CancellationToken token) =>
             ListAsync(Owned(database, user), token));
         repairs.MapGet("/{id:guid}", GetCustomerAsync);
+        repairs.MapPost("/{id:guid}/messages", AddMessageAsync);
+        repairs.MapPost("/{id:guid}/handoff", HandoffAsync);
 
         var admin = app.MapGroup("/api/admin/repairs")
             .RequireAuthorization(policy => policy.RequireRole(AdministratorProvisioning.Role));
@@ -108,6 +113,8 @@ internal static class RepairEndpoints
             Device = DeviceDetails.FromSnapshot(repair.DeviceSnapshot),
             CustomerName = customer is null ? null : $"{customer.FirstName} {customer.LastName}",
             CustomerPhone = number,
+            Messages = repair.Messages(),
+            repair.AiSummary, repair.HandedOffUtc,
             WhatsAppDraft = message,
             WhatsAppUrl = number is null ? null : $"https://wa.me/{number[1..]}?text={Uri.EscapeDataString(message)}"
         });
@@ -145,12 +152,90 @@ internal static class RepairEndpoints
         return updated == 0 ? Results.Conflict() : Results.NoContent();
     }
 
+    private static async Task<IResult> AddMessageAsync(Guid id, MessageInput input, HttpRequest request,
+        ClaimsPrincipal user, AccountsDbContext database, RepairAssistant assistant, CancellationToken token)
+    {
+        if (!CustomerDeviceEndpoints.CanWrite(request) || !input.AllowAiProcessing
+            || !Validator.TryValidateObject(input, new ValidationContext(input), null, true))
+        {
+            return Results.BadRequest();
+        }
+
+        var repair = await Owned(database, user).SingleOrDefaultAsync(row => row.Id == id, token);
+        if (repair is null)
+        {
+            return Results.NotFound();
+        }
+
+        var messages = repair.Messages().ToList();
+        if (repair.HandedOffUtc is not null || repair.Status != "submitted" || messages.Count >= 20)
+        {
+            return Results.Conflict();
+        }
+
+        messages.Add(new RepairMessage("user", input.Text.Trim(), DateTime.UtcNow));
+        var reply = await assistant.RespondAsync(repair, messages, summarize: false, token);
+        if (reply is null)
+        {
+            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+        }
+
+        var answer = new RepairMessage("assistant", reply, DateTime.UtcNow);
+        messages.Add(answer);
+        var transcript = JsonSerializer.Serialize(messages);
+
+        var updated = await PendingConversation(database, repair).ExecuteUpdateAsync(setters => setters
+            .SetProperty(row => row.Transcript, transcript)
+            .SetProperty(row => row.ConversationVersion, row => row.ConversationVersion + 1)
+            .SetProperty(row => row.UpdatedUtc, DateTime.UtcNow), token);
+        return updated == 0 ? Results.Conflict() : Results.Ok(answer);
+    }
+
+    private static async Task<IResult> HandoffAsync(Guid id, HandoffInput input, HttpRequest request,
+        ClaimsPrincipal user, AccountsDbContext database, RepairAssistant assistant, CancellationToken token)
+    {
+        if (!CustomerDeviceEndpoints.CanWrite(request))
+        {
+            return Results.BadRequest();
+        }
+
+        var repair = await Owned(database, user).SingleOrDefaultAsync(row => row.Id == id, token);
+        if (repair is null)
+        {
+            return Results.NotFound();
+        }
+
+        if (repair.HandedOffUtc is not null)
+        {
+            return Results.NoContent();
+        }
+
+        if (repair.Status != "submitted")
+        {
+            return Results.Conflict();
+        }
+
+        var summary = input.AllowAiProcessing
+            ? await assistant.RespondAsync(repair, repair.Messages(), summarize: true, token)
+            : null;
+        var now = DateTime.UtcNow;
+        var updated = await PendingConversation(database, repair).ExecuteUpdateAsync(setters => setters
+            .SetProperty(row => row.AiSummary, summary)
+            .SetProperty(row => row.HandedOffUtc, now)
+            .SetProperty(row => row.UpdatedUtc, now), token);
+        return updated == 0 ? Results.Conflict() : Results.NoContent();
+    }
+
+    private static IQueryable<RepairRequest> PendingConversation(AccountsDbContext database, RepairRequest repair) =>
+        database.Repairs.Where(row => row.Id == repair.Id && row.ConversationVersion == repair.ConversationVersion
+            && row.HandedOffUtc == null && row.Status == "submitted");
+
     private static IQueryable<RepairRequest> Owned(AccountsDbContext database, ClaimsPrincipal user) =>
         database.Repairs.AsNoTracking().Where(repair => repair.CustomerId == CustomerDeviceEndpoints.CustomerId(user));
 
     private static object View(RepairRequest repair) => new
     {
         repair.Id, repair.DeviceId, repair.Problem, repair.Status, repair.CreatedUtc, repair.UpdatedUtc,
-        Device = DeviceDetails.FromSnapshot(repair.DeviceSnapshot)
+        Device = DeviceDetails.FromSnapshot(repair.DeviceSnapshot), Messages = repair.Messages(), repair.HandedOffUtc
     };
 }

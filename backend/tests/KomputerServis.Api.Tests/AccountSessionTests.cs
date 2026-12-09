@@ -89,6 +89,10 @@ public sealed class AccountSessionTests
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
+            builder.UseSetting("RepairAi:ApiKey", "test-key");
+            builder.UseSetting("RepairAi:Model", "test-model");
+            builder.ConfigureServices(services => services.AddHttpClient("repair-ai")
+                .ConfigurePrimaryHttpMessageHandler(() => new FakeRepairAi()));
             builder.UseSetting("AccountEmail:ConfirmationPage", "https://shop.example.com/confirm-email");
             builder.ConfigureServices(services => services.AddSingleton<IEmailSender<CustomerAccount>>(Email));
             builder.UseSetting("ConnectionStrings:Accounts", $"Data Source={_databasePath};Pooling=False");
@@ -122,4 +126,21 @@ internal sealed class RecordingEmailSender : IEmailSender<CustomerAccount>
 
     public Task SendPasswordResetCodeAsync(CustomerAccount user, string email, string resetCode) =>
         throw new NotSupportedException();
+}
+internal sealed class FakeRepairAi : HttpMessageHandler
+{
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var payload = await request.Content!.ReadAsStringAsync(cancellationToken);
+        Assert.DoesNotContain("+994501234567", payload, StringComparison.Ordinal);
+        Assert.DoesNotContain("owner@example.com", payload, StringComparison.Ordinal);
+        return new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = JsonContent.Create(new
+            {
+                status = "completed",
+                output = new[] { new { type = "message", content = new[] { new { type = "output_text", text = "AI test cavabı" } } } }
+            })
+        };
+    }
 }

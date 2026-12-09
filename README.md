@@ -61,3 +61,7 @@ Giriş etmiş müştəri `POST /api/orders` sorğusunda `requestId`, `address`, 
 Müştəri `/api/accounts/devices` altında bir neçə cihaz saxlaya, dəyişə və silə bilər. `type` sahəsi `laptop` və ya `desktop` qəbul edir. Marka, CPU, RAM, videokart, ana plata və yaddaş məlumatları modelə əlavə edilə bilər.
 
 `POST /api/repairs` mövcud `deviceId` və ya sorğu daxilində `device` məlumatını, həmçinin `problem` təsvirini qəbul edir. Sonradan cihaz yenilənsə və ya silinsə, müraciətin özündə ilkin texniki məlumatlar saxlanır. Admin müraciəti `/api/admin/repairs` altında izləyir, statusu dəyişir və müştəri üçün hazırlanmış WhatsApp mətnini açır.
+
+Servis söhbəti üçün `POST /api/repairs/{id}/messages`, ustaya ötürmək üçün `POST /api/repairs/{id}/handoff` istifadə edilir. AI-yə məlumat ötürmək üçün sorğuda `allowAiProcessing: true` verilir. API cihaz məlumatlarını, problem təsvirini və yazışmanı göndərir. Profilin telefon və e-poçt sahələri AI sorğusuna əlavə edilmir. Handoff AI deaktiv olduqda da işləyir.
+
+AI üçün `RepairAi__Model` və secret store vasitəsilə `RepairAi__ApiKey` konfiqurasiya edilir. API açarı testlərdə istifadə edilmir. İnteqrasiya testi provayderin HTTP cavabını imitasiya edir.

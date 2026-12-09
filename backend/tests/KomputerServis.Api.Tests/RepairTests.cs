@@ -47,6 +47,13 @@ public sealed class RepairTests
             new { deviceId, problem = "Kompüter işə düşəndə ekran qara qalır." });
         Assert.Equal(HttpStatusCode.Created, request.StatusCode);
         var repairId = (await request.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        var aiUrl = $"/api/repairs/{repairId}/messages";
+        Assert.Equal(HttpStatusCode.BadRequest, (await WriteAsync(owner, HttpMethod.Post, aiUrl,
+            new { text = "Ekran qaradır.", allowAiProcessing = false })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await WriteAsync(owner, HttpMethod.Post, aiUrl,
+            new { text = "Ekran qaradır.", allowAiProcessing = true })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await WriteAsync(owner, HttpMethod.Post,
+            $"/api/repairs/{repairId}/handoff", new { allowAiProcessing = true })).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await WriteAsync(owner, HttpMethod.Delete,
             $"/api/accounts/devices/{deviceId}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"/api/accounts/devices/{deviceId}")).StatusCode);
@@ -56,6 +63,8 @@ public sealed class RepairTests
         var repair = await admin.GetFromJsonAsync<JsonElement>($"/api/admin/repairs/{repairId}");
         Assert.Equal("Ryzen 7", repair.GetProperty("device").GetProperty("cpu").GetString());
         Assert.Equal("+994501234567", repair.GetProperty("customerPhone").GetString());
+        Assert.Equal(2, repair.GetProperty("messages").GetArrayLength());
+        Assert.Equal("AI test cavabı", repair.GetProperty("aiSummary").GetString());
         Assert.Equal(HttpStatusCode.NoContent, (await WriteAsync(admin, HttpMethod.Put,
             $"/api/admin/repairs/{repairId}/status", new { status = "in-review" })).StatusCode);
         var customerView = await owner.GetFromJsonAsync<JsonElement>($"/api/repairs/{repairId}");
