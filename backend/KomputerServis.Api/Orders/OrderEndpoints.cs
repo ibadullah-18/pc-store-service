@@ -2,7 +2,9 @@ using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using KomputerServis.Api.Accounts;
+using KomputerServis.Api.PcBuilds;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,7 +17,8 @@ internal static class OrderEndpoints
         [property: Required, StringLength(400)] string Address,
         [property: StringLength(100)] string? Metro,
         [property: StringLength(500)] string? Note,
-        LineInput[] Items);
+        LineInput[] Items,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IsPcBuild = false);
 
     internal sealed record LineInput(Guid ProductId, int Quantity);
     internal sealed record StatusInput(string Status);
@@ -69,6 +72,21 @@ internal static class OrderEndpoints
         var productIds = input.Items.Select(item => item.ProductId).ToArray();
         var products = await database.Products.Where(product => product.Published && productIds.Contains(product.Id))
             .ToDictionaryAsync(product => product.Id, cancellationToken);
+        if (input.IsPcBuild && (products.Count != input.Items.Length || input.Items.Any(item => item.Quantity != 1)
+            || products.Values.Any(product => product.Category != "component")))
+        {
+            return Results.Conflict();
+        }
+
+        if (input.IsPcBuild)
+        {
+            var issues = PcCompatibility.Check(products.Values);
+            if (issues.Count != 0)
+            {
+                return Results.Conflict(new { issues });
+            }
+        }
+
         var items = new List<OrderLine>(input.Items.Length);
 
         foreach (var item in input.Items)

@@ -2,6 +2,7 @@ using System.Threading.RateLimiting;
 using KomputerServis.Api.Accounts;
 using KomputerServis.Api.Catalog;
 using KomputerServis.Api.Orders;
+using KomputerServis.Api.PcBuilds;
 using KomputerServis.Api.Repairs;
 using KomputerServis.Api.Store;
 using Microsoft.AspNetCore.Identity;
@@ -129,6 +130,7 @@ app.MapGet("/api/store/settings", StoreSettingsEndpoints.GetAsync)
 
 app.MapCatalog();
 app.MapOrders();
+app.MapPcBuilds();
 app.MapCustomerDevices();
 app.MapRepairs();
 app.Run();

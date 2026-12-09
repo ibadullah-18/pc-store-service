@@ -65,3 +65,9 @@ Müştəri `/api/accounts/devices` altında bir neçə cihaz saxlaya, dəyişə 
 Servis söhbəti üçün `POST /api/repairs/{id}/messages`, ustaya ötürmək üçün `POST /api/repairs/{id}/handoff` istifadə edilir. AI-yə məlumat ötürmək üçün sorğuda `allowAiProcessing: true` verilir. API cihaz məlumatlarını, problem təsvirini və yazışmanı göndərir. Profilin telefon və e-poçt sahələri AI sorğusuna əlavə edilmir. Handoff AI deaktiv olduqda da işləyir.
 
 AI üçün `RepairAi__Model` və secret store vasitəsilə `RepairAi__ApiKey` konfiqurasiya edilir. API açarı testlərdə istifadə edilmir. İnteqrasiya testi provayderin HTTP cavabını imitasiya edir.
+
+## PC yığımı
+
+`GET /api/pc-builds/parts` yığım üçün texniki məlumatı olan dərc edilmiş hissələri göstərir. `POST /api/pc-builds/check` sorğusuna `productIds` göndərilir. Server CPU soketini, adminin qeyd etdiyi ana plata və CPU uyğunluğunu, RAM standartını, kasa ölçülərini, videokart uzunluğunu, soyuducu soketini, PSU ehtiyatını və stoku yoxlayır.
+
+Yığımı sifariş etmək üçün `POST /api/orders` sorğusunda `isPcBuild: true` və hər hissəyə `quantity: 1` göndərilir. Sifariş zamanı uyğunluq və stok yenidən yoxlanır. Admin texniki məlumatı `PUT /api/admin/catalog/products/{id}/pc-spec` ünvanından idarə edir.

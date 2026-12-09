@@ -12,4 +12,6 @@ internal sealed class Product
     public int Stock { get; set; }
     public bool Published { get; set; }
     public long Version { get; set; }
+    public string? PcPartKind { get; set; }
+    public string? PcSpecification { get; set; }
 }

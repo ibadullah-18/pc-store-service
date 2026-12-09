@@ -113,6 +113,12 @@ namespace KomputerServis.Api.Accounts.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("PcPartKind")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PcSpecification")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("PriceMinor")
                         .HasColumnType("INTEGER");
 
