@@ -19,3 +19,13 @@ Node.js 24 və npm ilə yoxlanılır. Layihənin kökündən:
     npm run dev
 
 Frontend http://localhost:3000 ünvanındadır. Yoxlama üçün npm run lint və npm run build komandalarını işlədin.
+
+## Hesablar
+
+SQLite hesab bazasını hazırlamaq üçün layihənin kökündən EF Core CLI ilə miqrasiyanı tətbiq edin.
+
+    dotnet ef database update --project backend/KomputerServis.Api
+
+API işə düşəndə `POST /api/accounts/register` e-poçt, parol və profil məlumatlarını qəbul edir. Lokal nümunə üçün `backend/tests/Registration.Smoke.ps1` faylına baxın. Bu skript yeni test hesabı yaradır və təmiz, lokal API instansiyası üçün nəzərdə tutulub.
+
+    dotnet test KomputerServis.slnx
