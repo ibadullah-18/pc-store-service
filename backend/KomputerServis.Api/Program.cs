@@ -45,7 +45,16 @@ builder.Services.AddIdentityCore<CustomerAccount>(options =>
     .AddDefaultTokenProviders();
 builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
     options.TokenLifespan = TimeSpan.FromHours(2));
-builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme).AddIdentityCookies();
+var authentication = builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme);
+authentication.AddIdentityCookies();
+authentication.ConfigureGoogle(builder.Configuration);
+builder.Services.Configure<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions>(
+    IdentityConstants.ExternalScheme, options =>
+    {
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(5);
+        options.SlidingExpiration = false;
+    });
 builder.Services.AddAuthorization();
 builder.Services.ConfigureApplicationCookie(options =>
 {
@@ -128,6 +137,7 @@ app.MapPut("/api/admin/store/settings", StoreSettingsEndpoints.UpdateAsync)
 app.MapGet("/api/store/settings", StoreSettingsEndpoints.GetAsync)
     .WithName("GetStoreSettings");
 
+app.MapGoogleAccounts();
 app.MapCatalog();
 app.MapOrders();
 app.MapPcBuilds();

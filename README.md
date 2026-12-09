@@ -73,3 +73,5 @@ AI üçün `RepairAi__Model` və secret store vasitəsilə `RepairAi__ApiKey` ko
 Yığımı sifariş etmək üçün `POST /api/orders` sorğusunda `isPcBuild: true` və hər hissəyə `quantity: 1` göndərilir. Sifariş zamanı uyğunluq və stok yenidən yoxlanır. Admin texniki məlumatı `PUT /api/admin/catalog/products/{id}/pc-spec` ünvanından idarə edir.
 
 Admin ölçülmüş oyun nəticələrini `POST /api/admin/pc-builds/benchmarks` vasitəsilə əlavə edə bilər. Nəticədə oyun adı, çözünürlük, qrafik ayarı, orta FPS və HTTPS mənbə ünvanı saxlanır. Nəticə yalnız həmin səkkiz hissə və onların cari texniki məlumatı ilə uyğunlaşanda göstərilir.
+
+Google girişini aktivləşdirmək üçün `Authentication__Google__ClientId` və `Authentication__Google__ClientSecret` verilir. Google OAuth tətbiqində açıq HTTPS API ünvanının `/signin-google` yolu icazəli geri çağırış kimi qeyd olunur. `GET /api/accounts/google/start` axını başladır. `/finish` ilk girişdə profil tələb edirsə, `POST /api/accounts/google/complete` qeydiyyat profili ilə çağırılır. Eyni e-poçtlu mövcud hesab avtomatik birləşdirilmir.
