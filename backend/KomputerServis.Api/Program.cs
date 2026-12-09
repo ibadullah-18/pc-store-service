@@ -60,6 +60,9 @@ builder.Services.AddScoped<AccountConfirmation>();
 builder.Services.Configure<RepairAiOptions>(builder.Configuration.GetSection("RepairAi"));
 builder.Services.AddHttpClient("repair-ai", client => client.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddScoped<RepairAssistant>();
+builder.Services.AddHttpClient("catalog-ai", client => client.Timeout = TimeSpan.FromSeconds(5));
+builder.Services.AddHttpClient("ga4");
+builder.Services.AddSingleton<IAnalyticsAccessToken, GoogleAnalyticsAccessToken>();
 builder.Services.AddDbContext<AccountsDbContext>(options => options.UseSqlite(
     builder.Configuration.GetConnectionString("Accounts")
     ?? $"Data Source={Path.Combine(builder.Environment.ContentRootPath, "accounts.db")}"));
@@ -191,6 +194,7 @@ app.MapGoogleAccounts();
 app.MapPasswordRecovery();
 app.MapCatalog();
 app.MapCatalogContent();
+app.MapCatalogSearch();
 app.MapOrders();
 app.MapBasket();
 app.MapAddresses();
@@ -198,6 +202,7 @@ app.MapPromotions();
 app.MapBanners();
 app.MapStaff();
 app.MapDashboard();
+app.MapAnalytics();
 app.MapSiteContent();
 app.MapPcBuilds();
 app.MapBenchmarks();

@@ -69,6 +69,13 @@ public sealed class CatalogTests
         Assert.Single((await visitor.GetFromJsonAsync<ProductPage>("/api/catalog/products?brand=amd&filter=socket%3AAM5"))!.Items);
         Assert.Empty((await visitor.GetFromJsonAsync<ProductPage>("/api/catalog/products?brand=amd&filter=socket%3AAM4"))!.Items);
 
+        using var assisted = await visitor.PostAsJsonAsync("/api/catalog/search",
+            new { query = "məsləhət", useAi = true });
+        Assert.Equal(HttpStatusCode.OK, assisted.StatusCode);
+        var search = await assisted.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("AMD", search.GetProperty("suggestedQuery").GetString());
+        Assert.Equal(product.Id, Assert.Single(search.GetProperty("items").EnumerateArray()).GetProperty("id").GetGuid());
+
         var visible = await visitor.GetFromJsonAsync<ProductOutput>(publicUrl);
         Assert.NotNull(visible);
         Assert.Equal(3, visible.Stock);

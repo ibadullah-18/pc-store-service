@@ -31,7 +31,7 @@ internal static class DashboardEndpoint
         {
             asOfUtc = now, timezone = Baku.Id, currency = "AZN", day, week, month,
             siteStatus = health.Status.ToString().ToLowerInvariant(), repairs = repairCounts,
-            analytics = new { status = string.IsNullOrWhiteSpace(analyticsProperty) ? "not-configured" : "provider-pending" }
+            analytics = new { endpoint = "/api/admin/dashboard/analytics", status = string.IsNullOrWhiteSpace(analyticsProperty) ? "not-configured" : "configured" }
         });
     }
 

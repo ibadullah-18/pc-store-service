@@ -22,6 +22,8 @@ internal static class ApiTrafficLimits
                 return ValueTask.CompletedTask;
             };
             options.AddPolicy("account-public", context => PerMinute(ClientIp(context), 10));
+            options.AddPolicy("catalog-assistant", context => PerMinute(ClientIp(context), 12));
+            options.AddPolicy("dashboard-analytics", context => PerMinute(Customer(context), 12));
             options.AddPolicy("catalog-public", context => PerMinute(ClientIp(context), 120));
             options.AddPolicy("basket-write", context => PerMinute(Customer(context), 60));
             options.AddPolicy("order-write", context => PerMinute(Customer(context), 12));

@@ -115,3 +115,9 @@ Admin marka və filtrləri `/api/admin/catalog/brands/{slug}` və `/api/admin/ca
 Administrator `/api/admin/staff` vasitəsilə təsdiqlənmiş hesabı işçi kimi əlavə edir və modul icazələrini seçir. İcazənin geri alınması aktiv sessiyaya dərhal tətbiq olunur. `GET /api/admin/dashboard` Bakı vaxtı ilə gün, həftə və ay üzrə sifariş və təmir sayını, təhvil verilmiş sifarişlərin yekun məbləğini, servis statuslarını və backend readiness vəziyyətini göstərir.
 
 Admin `/api/admin/site/pages/{slug}` ünvanında şərtlər və digər mətn səhifələrini qaralama və ya dərc edilmiş vəziyyətdə saxlayır. Açıq `/api/store/pages` yalnız dərc edilmiş səhifələri qaytarır. Footer üçün telefonlar, e-poçt, ünvan, sosial media və sayt keçidləri `/api/admin/site/footer` vasitəsilə idarə olunur. İlkin məzmun daxil edilmir.
+
+## AI axtarışı və Google Analytics
+
+`POST /api/catalog/search` sorğusuna `query` və istəyə bağlı `useAi` göndərilir. `CatalogAi__Model` və `CatalogAi__ApiKey` qoşulduqda AI axtarış sözləri təklif edir. Nəticələr həmişə dərc edilmiş kataloq məhsullarından seçilir. AI əlçatan olmadıqda adi mətn axtarışı işləyir.
+
+`GET /api/admin/dashboard/analytics` GA4 Data API-dən son 30 günün ziyarətçi və sessiya sayını, trafik mənbələrini və son 30 dəqiqənin aktiv istifadəçi göstəricisini oxuyur. `Analytics__PropertyId` və həmin GA4 property-sinə oxuma icazəsi olan Google Application Default Credentials istifadə edilir. Frontend GA4 hadisələrini ayrıca göndərməlidir. Canlı statistika əlçatan olmadıqda API vəziyyəti qaytarır.

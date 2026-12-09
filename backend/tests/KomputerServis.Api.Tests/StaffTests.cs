@@ -53,6 +53,10 @@ public sealed class StaffTests
         Assert.Equal("healthy", dashboard.GetProperty("siteStatus").GetString());
         Assert.Equal("not-configured", dashboard.GetProperty("analytics").GetProperty("status").GetString());
 
+        Assert.Equal(HttpStatusCode.OK, (await employee.GetAsync("/api/admin/dashboard/analytics")).StatusCode);
+        var traffic = await employee.GetFromJsonAsync<JsonElement>("/api/admin/dashboard/analytics");
+        Assert.Equal("not-configured", traffic.GetProperty("status").GetString());
+
         var emptyFooter = await employee.GetFromJsonAsync<JsonElement>("/api/store/footer");
         Assert.Empty(emptyFooter.GetProperty("phones").EnumerateArray());
         var page = new { title = "İstifadə şərtləri", body = "Sınaq mətni", published = false };

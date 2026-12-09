@@ -89,6 +89,10 @@ public sealed class AccountSessionTests
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
+            builder.UseSetting("CatalogAi:ApiKey", "test-key");
+            builder.UseSetting("CatalogAi:Model", "test-model");
+            builder.ConfigureServices(services => services.AddHttpClient("catalog-ai")
+                .ConfigurePrimaryHttpMessageHandler(() => new FakeRepairAi("AMD")));
             builder.UseSetting("RepairAi:ApiKey", "test-key");
             builder.UseSetting("RepairAi:Model", "test-model");
             builder.ConfigureServices(services => services.AddHttpClient("repair-ai")
@@ -132,7 +136,7 @@ internal sealed class RecordingEmailSender : IEmailSender<CustomerAccount>
     public Task SendPasswordResetCodeAsync(CustomerAccount user, string email, string resetCode) =>
         throw new NotSupportedException();
 }
-internal sealed class FakeRepairAi : HttpMessageHandler
+internal sealed class FakeRepairAi(string answer = "AI test cavabı") : HttpMessageHandler
 {
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
@@ -144,7 +148,7 @@ internal sealed class FakeRepairAi : HttpMessageHandler
             Content = JsonContent.Create(new
             {
                 status = "completed",
-                output = new[] { new { type = "message", content = new[] { new { type = "output_text", text = "AI test cavabı" } } } }
+                output = new[] { new { type = "message", content = new[] { new { type = "output_text", text = answer } } } }
             })
         };
     }
