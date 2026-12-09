@@ -1,0 +1,204 @@
+using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text.Json;
+using KomputerServis.Api.Accounts;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+
+namespace KomputerServis.Api.Orders;
+
+internal static class OrderEndpoints
+{
+    internal sealed record Checkout(
+        Guid RequestId,
+        [property: Required, StringLength(400)] string Address,
+        [property: StringLength(100)] string? Metro,
+        [property: StringLength(500)] string? Note,
+        LineInput[] Items);
+
+    internal sealed record LineInput(Guid ProductId, int Quantity);
+    internal sealed record StatusInput(string Status);
+
+    internal static void MapOrders(this WebApplication app)
+    {
+        var orders = app.MapGroup("/api/orders").RequireAuthorization();
+        orders.MapPost("", CreateAsync);
+        orders.MapGet("", (ClaimsPrincipal user, AccountsDbContext database, HttpResponse response,
+            CancellationToken token) => ListAsync(database.Orders.Where(order => order.CustomerId == CustomerId(user)),
+            response, token));
+        orders.MapGet("/{id:guid}", (Guid id, ClaimsPrincipal user, AccountsDbContext database,
+            HttpResponse response, CancellationToken token) =>
+            GetAsync(database.Orders.Where(order => order.CustomerId == CustomerId(user)), id, response, token));
+
+        var admin = app.MapGroup("/api/admin/orders")
+            .RequireAuthorization(policy => policy.RequireRole(AdministratorProvisioning.Role));
+        admin.MapGet("", (AccountsDbContext database, HttpResponse response, CancellationToken token) =>
+            ListAsync(database.Orders, response, token));
+        admin.MapGet("/{id:guid}", (Guid id, AccountsDbContext database, HttpResponse response, CancellationToken token) =>
+            GetAsync(database.Orders, id, response, token));
+        admin.MapPut("/{id:guid}/status", UpdateStatusAsync);
+    }
+
+    private static async Task<IResult> CreateAsync(Checkout input, ClaimsPrincipal user, HttpRequest request,
+        HttpResponse response, AccountsDbContext database, CancellationToken cancellationToken)
+    {
+        response.Headers.CacheControl = "no-store";
+        if (request.Headers["X-KomputerServis-Request"] != "1" || input.RequestId == Guid.Empty
+            || !Validator.TryValidateObject(input, new ValidationContext(input), null, true)
+            || input.Items is not { Length: > 0 and <= 30 }
+            || input.Items.Any(item => item is null || item.ProductId == Guid.Empty || item.Quantity is < 1 or > 20)
+            || input.Items.Select(item => item.ProductId).Distinct().Count() != input.Items.Length)
+        {
+            return Results.BadRequest();
+        }
+
+        input = input with
+        {
+            Address = input.Address.Trim(), Metro = Optional(input.Metro), Note = Optional(input.Note),
+            Items = input.Items.OrderBy(item => item.ProductId).ToArray()
+        };
+        var customerId = CustomerId(user);
+        var hash = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(input)));
+        var existing = await FindRequestAsync(database, customerId, input.RequestId, cancellationToken);
+        if (existing is not null)
+        {
+            return Replay(existing, hash);
+        }
+
+        var productIds = input.Items.Select(item => item.ProductId).ToArray();
+        var products = await database.Products.Where(product => product.Published && productIds.Contains(product.Id))
+            .ToDictionaryAsync(product => product.Id, cancellationToken);
+        var items = new List<OrderLine>(input.Items.Length);
+
+        foreach (var item in input.Items)
+        {
+            if (!products.TryGetValue(item.ProductId, out var product) || product.Stock < item.Quantity)
+            {
+                return Results.Conflict();
+            }
+
+            product.Stock -= item.Quantity;
+            product.Version++;
+            items.Add(new OrderLine
+            {
+                ProductId = product.Id, Sku = product.Sku, Name = product.Name,
+                UnitPriceMinor = product.PriceMinor, Quantity = item.Quantity
+            });
+        }
+
+        var order = new Order
+        {
+            CustomerId = customerId, RequestId = input.RequestId, RequestHash = hash,
+            Address = input.Address, Metro = input.Metro, Note = input.Note,
+            TotalMinor = items.Sum(item => (long)item.UnitPriceMinor * item.Quantity), Items = items
+        };
+        database.Orders.Add(order);
+
+        try
+        {
+            // EF Core saves the order, its lines and every stock change in one transaction.
+            await database.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception is DbUpdateConcurrencyException
+            || exception.InnerException is SqliteException { SqliteExtendedErrorCode: 2067 })
+        {
+            var winner = await FindRequestAsync(database, customerId, input.RequestId, cancellationToken);
+            return winner is null ? Results.Conflict() : Replay(winner, hash);
+        }
+
+        return Results.Created($"/api/orders/{order.Id}", View(order));
+    }
+
+    private static async Task<IResult> UpdateStatusAsync(Guid id, StatusInput input, HttpRequest request,
+        AccountsDbContext database, CancellationToken cancellationToken)
+    {
+        if (request.Headers["X-KomputerServis-Request"] != "1"
+            || input.Status is not ("confirmed" or "shipped" or "delivered" or "cancelled"))
+        {
+            return Results.BadRequest();
+        }
+
+        var order = await database.Orders.Include(order => order.Items)
+            .SingleOrDefaultAsync(order => order.Id == id, cancellationToken);
+        if (order is null)
+        {
+            return Results.NotFound();
+        }
+
+        if (order.Status == input.Status)
+        {
+            return Results.NoContent();
+        }
+
+        if ((order.Status, input.Status) is not (("pending", "confirmed" or "cancelled")
+            or ("confirmed", "shipped" or "cancelled") or ("shipped", "delivered")))
+        {
+            return Results.Conflict();
+        }
+
+        if (input.Status == "cancelled")
+        {
+            var ids = order.Items.Select(item => item.ProductId).ToArray();
+            var products = await database.Products.Where(product => ids.Contains(product.Id))
+                .ToDictionaryAsync(product => product.Id, cancellationToken);
+            foreach (var item in order.Items)
+            {
+                if (!products.TryGetValue(item.ProductId, out var product) || product.Stock > int.MaxValue - item.Quantity)
+                {
+                    return Results.Conflict();
+                }
+
+                product.Stock += item.Quantity;
+                product.Version++;
+            }
+        }
+
+        order.Status = input.Status;
+        order.UpdatedUtc = DateTime.UtcNow;
+        try
+        {
+            await database.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Results.Conflict();
+        }
+
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> ListAsync(IQueryable<Order> orders, HttpResponse response, CancellationToken token)
+    {
+        response.Headers.CacheControl = "no-store";
+        return Results.Ok(await orders.AsNoTracking().OrderByDescending(order => order.CreatedUtc)
+            .ThenByDescending(order => order.Id).Take(50)
+            .Select(order => new { order.Id, order.Status, order.TotalMinor, order.CreatedUtc, order.UpdatedUtc, Currency = "AZN" })
+            .ToListAsync(token));
+    }
+
+    private static async Task<IResult> GetAsync(IQueryable<Order> orders, Guid id, HttpResponse response, CancellationToken token)
+    {
+        response.Headers.CacheControl = "no-store";
+        var order = await orders.AsNoTracking().Include(order => order.Items).SingleOrDefaultAsync(order => order.Id == id, token);
+        return order is null ? Results.NotFound() : Results.Ok(View(order));
+    }
+
+    private static Task<Order?> FindRequestAsync(AccountsDbContext database, string customerId, Guid requestId,
+        CancellationToken token) => database.Orders.AsNoTracking().Include(order => order.Items)
+        .SingleOrDefaultAsync(order => order.CustomerId == customerId && order.RequestId == requestId, token);
+
+    private static IResult Replay(Order order, string hash) =>
+        order.RequestHash == hash ? Results.Ok(View(order)) : Results.Conflict();
+
+    private static object View(Order order) => new
+    {
+        order.Id, order.Status, order.Address, order.Metro, order.Note, order.TotalMinor,
+        order.CreatedUtc, order.UpdatedUtc, Currency = "AZN",
+        Items = order.Items.Select(item => new { item.ProductId, item.Sku, item.Name, item.UnitPriceMinor, item.Quantity })
+    };
+
+    private static string CustomerId(ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.NameIdentifier)!;
+
+    private static string? Optional(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+}

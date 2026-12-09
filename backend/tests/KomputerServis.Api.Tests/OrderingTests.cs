@@ -1,0 +1,101 @@
+using System.Net;
+using System.Net.Http.Json;
+using KomputerServis.Api.Accounts;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace KomputerServis.Api.Tests;
+
+public sealed class OrderingTests
+{
+    [Fact]
+    public async Task Ordering_reserves_stock_once_and_admin_cancellation_restores_it()
+    {
+        using var app = new AccountSessionTests.TestApi();
+        var options = new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") };
+        using var admin = app.CreateClient(options);
+        using var buyer = app.CreateClient(options);
+        using var stranger = app.CreateClient(options);
+        using var scope = app.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<AccountsDbContext>().Database.MigrateAsync();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<CustomerAccount>>();
+        const string password = "Test-only ordering password";
+        foreach (var email in new[] { "admin@example.com", "buyer@example.com", "stranger@example.com" })
+        {
+            Assert.True((await users.CreateAsync(new CustomerAccount
+            {
+                UserName = email, Email = email, EmailConfirmed = true,
+                FirstName = "Əli", LastName = "Əliyev", Gender = "Kişi", Age = 29
+            }, password)).Succeeded);
+        }
+
+        Assert.True((await AdministratorProvisioning.GrantAsync("admin@example.com", users,
+            scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>())).Succeeded);
+        Assert.Equal(HttpStatusCode.NoContent, await LoginAsync(admin, "admin@example.com", password));
+        Assert.Equal(HttpStatusCode.NoContent, await LoginAsync(buyer, "buyer@example.com", password));
+        Assert.Equal(HttpStatusCode.NoContent, await LoginAsync(stranger, "stranger@example.com", password));
+
+        using var productResult = await WriteAsync(admin, HttpMethod.Post, "/api/admin/catalog/products",
+            new { sku = "TEST-1", name = "Prosessor", category = "component", priceMinor = 45000, stock = 3, published = true });
+        Assert.Equal(HttpStatusCode.Created, productResult.StatusCode);
+        var product = (await productResult.Content.ReadFromJsonAsync<ProductView>())!;
+
+        var checkout = new Checkout(Guid.NewGuid(), "Bakı, Nizami küçəsi 20", "28 May", null, [new(product.Id, 2)]);
+        using var orderResult = await WriteAsync(buyer, HttpMethod.Post, "/api/orders", checkout);
+        Assert.Equal(HttpStatusCode.Created, orderResult.StatusCode);
+        var order = (await orderResult.Content.ReadFromJsonAsync<OrderView>())!;
+        Assert.Equal(90000, order.TotalMinor);
+        Assert.Equal("pending", order.Status);
+        var orderUrl = $"/api/orders/{order.Id}";
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync(orderUrl)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await buyer.GetAsync(orderUrl)).StatusCode);
+
+        using var replay = await WriteAsync(buyer, HttpMethod.Post, "/api/orders", checkout);
+        Assert.Equal(HttpStatusCode.OK, replay.StatusCode);
+        Assert.Equal(order.Id, (await replay.Content.ReadFromJsonAsync<OrderView>())!.Id);
+        Assert.Equal(HttpStatusCode.Conflict, (await WriteAsync(buyer, HttpMethod.Post, "/api/orders",
+            checkout with { Address = "Başqa ünvan" })).StatusCode);
+
+        Assert.Equal(1, (await buyer.GetFromJsonAsync<ProductView>($"/api/catalog/products/{product.Id}"))!.Stock);
+        Assert.Equal(HttpStatusCode.Conflict, (await WriteAsync(buyer, HttpMethod.Post, "/api/orders",
+            checkout with { RequestId = Guid.NewGuid() })).StatusCode);
+        Assert.Equal(1, (await buyer.GetFromJsonAsync<ProductView>($"/api/catalog/products/{product.Id}"))!.Stock);
+
+        var statusUrl = $"/api/admin/orders/{order.Id}/status";
+        Assert.Equal(HttpStatusCode.Forbidden, (await WriteAsync(buyer, HttpMethod.Put, statusUrl, new { status = "cancelled" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await WriteAsync(admin, HttpMethod.Put, statusUrl, new { status = "delivered" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await WriteAsync(admin, HttpMethod.Put, statusUrl, new { status = "cancelled" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await WriteAsync(admin, HttpMethod.Put, statusUrl, new { status = "cancelled" })).StatusCode);
+        Assert.Equal(3, (await buyer.GetFromJsonAsync<ProductView>($"/api/catalog/products/{product.Id}"))!.Stock);
+        Assert.Equal("cancelled", (await buyer.GetFromJsonAsync<OrderView>(orderUrl))!.Status);
+
+        var concurrent = await Task.WhenAll(
+            WriteAsync(buyer, HttpMethod.Post, "/api/orders", checkout with { RequestId = Guid.NewGuid() }),
+            WriteAsync(stranger, HttpMethod.Post, "/api/orders", checkout with { RequestId = Guid.NewGuid() }));
+        using var first = concurrent[0];
+        using var second = concurrent[1];
+        Assert.Equal(new[] { HttpStatusCode.Created, HttpStatusCode.Conflict },
+            concurrent.Select(response => response.StatusCode).Order().ToArray());
+        Assert.Equal(1, (await buyer.GetFromJsonAsync<ProductView>($"/api/catalog/products/{product.Id}"))!.Stock);
+    }
+
+    private static async Task<HttpStatusCode> LoginAsync(HttpClient client, string email, string password)
+    {
+        using var response = await client.PostAsJsonAsync("/api/accounts/login", new { email, password });
+        return response.StatusCode;
+    }
+
+    private static async Task<HttpResponseMessage> WriteAsync(HttpClient client, HttpMethod method, string url, object body)
+    {
+        using var request = new HttpRequestMessage(method, url) { Content = JsonContent.Create(body) };
+        request.Headers.Add("X-KomputerServis-Request", "1");
+        return await client.SendAsync(request);
+    }
+
+    private sealed record Checkout(Guid RequestId, string Address, string? Metro, string? Note, Line[] Items);
+    private sealed record Line(Guid ProductId, int Quantity);
+    private sealed record ProductView(Guid Id, int Stock);
+    private sealed record OrderView(Guid Id, long TotalMinor, string Status);
+}

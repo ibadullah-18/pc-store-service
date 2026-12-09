@@ -49,3 +49,9 @@ Rol veriləndən sonra həmin hesabla yenidən daxil olun. `PUT /api/admin/store
 Üç məhsul kateqoriyası mövcuddur: `computer`, `accessory`, `component`. Açıq kataloq `GET /api/catalog/products` ünvanında `category`, `q`, `page` və `pageSize` parametrlərini qəbul edir. Yalnız dərc edilmiş məhsullar görünür.
 
 Admin məhsulları `/api/admin/catalog/products` ünvanında idarə edir. Qiymət `priceMinor` sahəsində qəpiklə saxlanılır. Məsələn, 499,90 AZN üçün 49990 göndərilir. Məhsulu dəyişmək üçün son oxunan `version` dəyəri göndərilir. Köhnə versiya ilə yazı cəhdi HTTP 409 qaytarır. Məhsulu kataloqdan gizlətmək üçün `published` sahəsini false edin.
+
+## Sifarişlər
+
+Giriş etmiş müştəri `POST /api/orders` sorğusunda `requestId`, `address`, istəyə bağlı `metro` və `note`, həmçinin `items` göndərir. Hər sətirdə `productId` və `quantity` tələb olunur. Qiymət kataloqdan götürülür. Eyni sifarişi təkrar göndərəndə eyni `requestId` istifadə edilir. Yazma sorğularına `X-KomputerServis-Request: 1` başlığı əlavə olunur.
+
+`GET /api/orders` və `GET /api/orders/{id}` müştərinin öz sifarişlərini göstərir. Admin `PUT /api/admin/orders/{id}/status` vasitəsilə sifarişi təsdiqləyir, göndərilmiş və ya təhvil verilmiş kimi işarələyir. Göndərişdən əvvəl ləğv sifarişdəki məhsulları stoka qaytarır.

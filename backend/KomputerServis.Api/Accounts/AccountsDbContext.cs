@@ -1,4 +1,5 @@
 using KomputerServis.Api.Catalog;
+using KomputerServis.Api.Orders;
 using KomputerServis.Api.Store;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -10,10 +11,19 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
 {
     internal DbSet<StoreBranding> StoreBranding => Set<StoreBranding>();
     internal DbSet<Product> Products => Set<Product>();
+    internal DbSet<Order> Orders => Set<Order>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        var orders = builder.Entity<Order>();
+        orders.HasIndex(order => new { order.CustomerId, order.RequestId }).IsUnique();
+        orders.HasIndex(order => new { order.CustomerId, order.CreatedUtc });
+        orders.Property(order => order.Status).IsConcurrencyToken();
+        orders.HasMany(order => order.Items).WithOne().IsRequired();
+        orders.HasOne<CustomerAccount>().WithMany().HasForeignKey(order => order.CustomerId).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<OrderLine>().HasOne<Product>().WithMany().HasForeignKey(item => item.ProductId).OnDelete(DeleteBehavior.Restrict);
+
         var products = builder.Entity<Product>();
         products.HasIndex(product => product.Sku).IsUnique();
         products.HasIndex(product => new { product.Published, product.Category, product.SearchName, product.Id });
