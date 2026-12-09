@@ -121,3 +121,11 @@ Admin `/api/admin/site/pages/{slug}` ünvanında şərtlər və digər mətn sə
 `POST /api/catalog/search` sorğusuna `query` və istəyə bağlı `useAi` göndərilir. `CatalogAi__Model` və `CatalogAi__ApiKey` qoşulduqda AI axtarış sözləri təklif edir. Nəticələr həmişə dərc edilmiş kataloq məhsullarından seçilir. AI əlçatan olmadıqda adi mətn axtarışı işləyir.
 
 `GET /api/admin/dashboard/analytics` GA4 Data API-dən son 30 günün ziyarətçi və sessiya sayını, trafik mənbələrini və son 30 dəqiqənin aktiv istifadəçi göstəricisini oxuyur. `Analytics__PropertyId` və həmin GA4 property-sinə oxuma icazəsi olan Google Application Default Credentials istifadə edilir. Frontend GA4 hadisələrini ayrıca göndərməlidir. Canlı statistika əlçatan olmadıqda API vəziyyəti qaytarır.
+
+## İlkin ana səhifə və demo kataloq
+
+Frontend serveri standart olaraq lokal backend-i `http://127.0.0.1:51994` ünvanında oxuyur. Başqa backend üçün `STORE_API_URL` mühit dəyişənini təyin edin. Lokal Docker kataloquna demo məhsulları əlavə etmək üçün aşağıdakı əmrdən istifadə olunur.
+
+    docker compose -f compose.backend.yaml exec -T -e DemoCatalog__Enabled=true api dotnet KomputerServis.Api.dll seed-demo-catalog
+
+Demo qiymətlər və stok nümunə məlumatıdır. Əmr mövcud demo SKU-larını dəyişmir və təkrar icrada dublikat yaratmır.

@@ -23,7 +23,8 @@ if (grantAdministrator && (args.Length != 2 || string.IsNullOrWhiteSpace(args[1]
 }
 
 var migrate = args is ["migrate"];
-var builder = WebApplication.CreateBuilder(grantAdministrator || migrate ? [] : args);
+var seedDemoCatalog = args is ["seed-demo-catalog"];
+var builder = WebApplication.CreateBuilder(grantAdministrator || migrate || seedDemoCatalog ? [] : args);
 
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 128 * 1024);
 builder.Services.AddOpenApi();
@@ -118,6 +119,21 @@ builder.Services.AddApiTrafficLimits();
 builder.Services.Configure<StoreSettings>(builder.Configuration.GetSection(StoreSettings.SectionName));
 
 var app = builder.Build();
+
+if (seedDemoCatalog)
+{
+    if (!builder.Configuration.GetValue<bool>("DemoCatalog:Enabled"))
+    {
+        Console.Error.WriteLine("Enable demo data explicitly with DemoCatalog__Enabled=true.");
+        Environment.ExitCode = 2;
+        return;
+    }
+
+    await using var scope = app.Services.CreateAsyncScope();
+    var inserted = await DemoCatalog.SeedAsync(scope.ServiceProvider.GetRequiredService<AccountsDbContext>());
+    Console.WriteLine($"Demo products added: {inserted}");
+    return;
+}
 
 if (migrate)
 {
