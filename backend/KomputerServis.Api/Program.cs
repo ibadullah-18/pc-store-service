@@ -191,6 +191,7 @@ app.MapPasswordRecovery();
 app.MapCatalog();
 app.MapOrders();
 app.MapBasket();
+app.MapAddresses();
 app.MapPromotions();
 app.MapBanners();
 app.MapPcBuilds();

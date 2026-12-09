@@ -61,7 +61,13 @@ public sealed class OrderingTests
         Assert.Equal(HttpStatusCode.Conflict,
             (await WriteAsync(buyer, HttpMethod.Put, "/api/basket", new { version = 0, checkout.Items })).StatusCode);
 
-        var basketCheckout = new { checkout.RequestId, checkout.Address, checkout.Metro, checkout.Note, version = savedVersion };
+        using var savedAddress = await WriteAsync(buyer, HttpMethod.Post, "/api/accounts/addresses",
+            new { label = "Ev", checkout.Address, checkout.Metro });
+        Assert.Equal(HttpStatusCode.Created, savedAddress.StatusCode);
+        var savedAddressId = (await savedAddress.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync($"/api/accounts/addresses/{savedAddressId}")).StatusCode);
+
+        var basketCheckout = new { checkout.RequestId, savedAddressId, version = savedVersion };
         using var orderResult = await WriteAsync(buyer, HttpMethod.Post, "/api/basket/checkout", basketCheckout);
         Assert.Equal(HttpStatusCode.Created, orderResult.StatusCode);
         var order = (await orderResult.Content.ReadFromJsonAsync<OrderView>())!;
@@ -71,6 +77,10 @@ public sealed class OrderingTests
         Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync(orderUrl)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await buyer.GetAsync(orderUrl)).StatusCode);
 
+        Assert.Equal(HttpStatusCode.NoContent, (await WriteAsync(buyer, HttpMethod.Delete,
+            $"/api/accounts/addresses/{savedAddressId}", new { })).StatusCode);
+        var snapshot = await buyer.GetFromJsonAsync<JsonElement>(orderUrl);
+        Assert.Equal(checkout.Address, snapshot.GetProperty("address").GetString());
         Assert.Empty((await buyer.GetFromJsonAsync<JsonElement>("/api/basket")).GetProperty("items").EnumerateArray());
         using var replay = await WriteAsync(buyer, HttpMethod.Post, "/api/basket/checkout", basketCheckout);
         Assert.Equal(HttpStatusCode.OK, replay.StatusCode);

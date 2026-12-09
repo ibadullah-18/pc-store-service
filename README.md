@@ -101,3 +101,7 @@ Admin `/api/admin/promotions` vasitəsilə faiz endirimi yaradır və dəyişir.
 `POST /api/basket/quote` səbətdəki cari qiymətləri, endirimi və yekunu göstərir. İstəyə bağlı `promoCode` həm qiymət təklifində, həm də checkout sorğusunda göndərilir. Son qiymət sifariş yaradılarkən yenidən hesablanır. Məbləğlər qəpiklə qaytarılır.
 
 Admin bannerləri `/api/admin/banners` vasitəsilə yaradır, planlaşdırır, sıralayır və silir. Açıq `GET /api/store/banners` yalnız hazırda aktiv bannerləri qaytarır.
+
+Banner ayarlarında `width` və `height`, `imageFit`, `focalX` və `focalY`, həmçinin `buttonLabel` və `buttonLinkUrl` istifadə oluna bilər. Keçidlər sayt daxilindəki yol və ya xarici HTTPS ünvanı qəbul edir. `promotionId` verilərsə, banner bağlı kampaniya aktiv olduğu müddətdə göstərilir.
+
+Saxlanmış ünvanlar `/api/accounts/addresses` altında idarə olunur. Səbət checkout-u əl ilə daxil edilmiş ünvan və ya `savedAddressId` qəbul edir. Ünvan sonradan dəyişsə və ya silinsə, sifarişdə ilkin ünvan qalır.

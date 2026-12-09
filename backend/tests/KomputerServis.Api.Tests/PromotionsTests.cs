@@ -47,11 +47,17 @@ public sealed class PromotionsTests
             new { title = "Dekabr", percent = 10, startsUtc, endsUtc, enabled = true })).StatusCode);
 
         var banner = new { title = "Dekabr kampaniyası", imageUrl = "https://shop.example.com/december.png",
-            linkUrl = "/products", startsUtc, endsUtc, enabled = true };
+            linkUrl = "/promokod", buttonLabel = "Kampaniyaya bax", width = 1440, height = 480, imageFit = "cover", focalX = 30, focalY = 60, startsUtc, endsUtc, enabled = true };
         Assert.Equal(HttpStatusCode.Created, (await WriteAsync(client, "/api/admin/banners", banner)).StatusCode);
         Assert.Equal(HttpStatusCode.Created, (await WriteAsync(client, "/api/admin/banners",
             banner with { startsUtc = now.AddHours(2), endsUtc = now.AddHours(3) })).StatusCode);
-        Assert.Single((await visitor.GetFromJsonAsync<JsonElement>("/api/store/banners")).EnumerateArray());
+        var visibleBanner = Assert.Single((await visitor.GetFromJsonAsync<JsonElement>("/api/store/banners")).EnumerateArray());
+        Assert.Equal("/promokod", visibleBanner.GetProperty("linkUrl").GetString());
+        Assert.Equal(1440, visibleBanner.GetProperty("width").GetInt32());
+        Assert.Equal(30, visibleBanner.GetProperty("focalX").GetInt32());
+        Assert.Equal("Kampaniyaya bax", visibleBanner.GetProperty("buttonLabel").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, (await WriteAsync(client, "/api/admin/banners",
+            banner with { linkUrl = "//example.com" })).StatusCode);
 
         var order = new { requestId = Guid.NewGuid(), address = "Bakı, Nizami küçəsi 20",
             promoCode = "shop20", items = new[] { new { productId, quantity = 1 } } };

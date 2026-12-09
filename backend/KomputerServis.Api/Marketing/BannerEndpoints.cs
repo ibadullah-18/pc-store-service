@@ -10,6 +10,14 @@ internal sealed class StoreBanner
     public string Title { get; set; } = "";
     public string ImageUrl { get; set; } = "";
     public string? LinkUrl { get; set; }
+    public string? ButtonLabel { get; set; }
+    public string? ButtonLinkUrl { get; set; }
+    public int? Width { get; set; }
+    public int? Height { get; set; }
+    public string ImageFit { get; set; } = "cover";
+    public int FocalX { get; set; } = 50;
+    public int FocalY { get; set; } = 50;
+    public Guid? PromotionId { get; set; }
     public DateTime StartsUtc { get; set; }
     public DateTime EndsUtc { get; set; }
     public bool Enabled { get; set; }
@@ -23,7 +31,15 @@ internal static class BannerEndpoints
         [property: Required, StringLength(2048)] string ImageUrl,
         [property: StringLength(2048)] string? LinkUrl,
         DateTimeOffset StartsUtc, DateTimeOffset EndsUtc,
-        bool Enabled, [property: Range(0, 10_000)] int SortOrder);
+        bool Enabled, [property: Range(0, 10_000)] int SortOrder,
+        [property: StringLength(60)] string? ButtonLabel = null,
+        [property: StringLength(2048)] string? ButtonLinkUrl = null,
+        [property: Range(1, 8192)] int? Width = null,
+        [property: Range(1, 8192)] int? Height = null,
+        string ImageFit = "cover",
+        [property: Range(0, 100)] int FocalX = 50,
+        [property: Range(0, 100)] int FocalY = 50,
+        Guid? PromotionId = null);
 
     internal static void MapBanners(this WebApplication app)
     {
@@ -45,7 +61,10 @@ internal static class BannerEndpoints
     {
         var now = DateTime.UtcNow;
         var banners = await database.StoreBanners.AsNoTracking()
-            .Where(item => item.Enabled && item.StartsUtc <= now && item.EndsUtc > now)
+            .Where(item => item.Enabled && item.StartsUtc <= now && item.EndsUtc > now
+                && (item.PromotionId == null || database.Promotions.Any(promotion => promotion.Id == item.PromotionId
+                    && promotion.Enabled && promotion.StartsUtc <= now && promotion.EndsUtc > now
+                    && (promotion.MaxUses == null || promotion.Uses < promotion.MaxUses))))
             .OrderBy(item => item.SortOrder).ThenBy(item => item.Id).Take(20).ToListAsync(token);
         return Results.Ok(banners.Select(View));
     }
@@ -60,10 +79,19 @@ internal static class BannerEndpoints
             return Results.BadRequest();
         }
 
-        var link = string.IsNullOrWhiteSpace(input.LinkUrl) ? null : input.LinkUrl.Trim();
-        if (link is not null && !IsHttps(link)
-            && (!link.StartsWith('/') || link.StartsWith("//", StringComparison.Ordinal)
-                || link.Contains('\\') || link.Any(char.IsControl)))
+        var link = Optional(input.LinkUrl);
+        var buttonLink = Optional(input.ButtonLinkUrl);
+        var button = Optional(input.ButtonLabel);
+        if (!IsLink(link) || !IsLink(buttonLink) || (button is null && buttonLink is not null)
+            || (button is not null && buttonLink is null && link is null)
+            || (input.Width is null) != (input.Height is null)
+            || input.ImageFit is not ("cover" or "contain"))
+        {
+            return Results.BadRequest();
+        }
+
+        if (input.PromotionId is Guid promotionId
+            && !await database.Promotions.AnyAsync(promotion => promotion.Id == promotionId, token))
         {
             return Results.BadRequest();
         }
@@ -77,6 +105,14 @@ internal static class BannerEndpoints
         banner.Title = input.Title.Trim();
         banner.ImageUrl = input.ImageUrl.Trim();
         banner.LinkUrl = link;
+        banner.ButtonLabel = button;
+        banner.ButtonLinkUrl = buttonLink;
+        banner.Width = input.Width;
+        banner.Height = input.Height;
+        banner.ImageFit = input.ImageFit;
+        banner.FocalX = input.FocalX;
+        banner.FocalY = input.FocalY;
+        banner.PromotionId = input.PromotionId;
         banner.StartsUtc = input.StartsUtc.UtcDateTime;
         banner.EndsUtc = input.EndsUtc.UtcDateTime;
         banner.Enabled = input.Enabled;
@@ -109,6 +145,12 @@ internal static class BannerEndpoints
         return deleted == 0 ? Results.NotFound() : Results.NoContent();
     }
 
+    private static string? Optional(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+    private static bool IsLink(string? value) => value is null || IsHttps(value)
+        || (value.StartsWith('/') && !value.StartsWith("//", StringComparison.Ordinal)
+            && !value.Contains('\\') && !value.Any(char.IsControl));
+
     private static bool IsHttps(string value) => !value.Contains('\\') && !value.Any(char.IsControl)
         && Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps
         && uri.UserInfo.Length == 0 && uri.Host.Length > 0;
@@ -118,6 +160,7 @@ internal static class BannerEndpoints
         item.Id, item.Title, item.ImageUrl, item.LinkUrl,
         StartsUtc = DateTime.SpecifyKind(item.StartsUtc, DateTimeKind.Utc),
         EndsUtc = DateTime.SpecifyKind(item.EndsUtc, DateTimeKind.Utc),
-        item.Enabled, item.SortOrder
+        item.Enabled, item.SortOrder, item.Width, item.Height, item.ImageFit, item.FocalX, item.FocalY,
+        item.ButtonLabel, ButtonLinkUrl = item.ButtonLabel is null ? null : item.ButtonLinkUrl ?? item.LinkUrl, item.PromotionId
     };
 }

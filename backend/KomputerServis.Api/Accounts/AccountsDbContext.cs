@@ -16,6 +16,7 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
     internal DbSet<Product> Products => Set<Product>();
     internal DbSet<Order> Orders => Set<Order>();
     internal DbSet<Basket> Baskets => Set<Basket>();
+    internal DbSet<SavedAddress> SavedAddresses => Set<SavedAddress>();
     internal DbSet<Promotion> Promotions => Set<Promotion>();
     internal DbSet<StoreBanner> StoreBanners => Set<StoreBanner>();
     internal DbSet<BuildBenchmark> BuildBenchmarks => Set<BuildBenchmark>();
@@ -35,6 +36,11 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
         var repairs = builder.Entity<RepairRequest>();
         repairs.HasIndex(repair => new { repair.CustomerId, repair.CreatedUtc });
         repairs.HasOne<CustomerAccount>().WithMany().HasForeignKey(repair => repair.CustomerId).OnDelete(DeleteBehavior.Restrict);
+
+        var addresses = builder.Entity<SavedAddress>();
+        addresses.HasIndex(address => address.CustomerId);
+        addresses.HasOne<CustomerAccount>().WithMany().HasForeignKey(address => address.CustomerId).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<StoreBanner>().HasOne<Promotion>().WithMany().HasForeignKey(banner => banner.PromotionId).OnDelete(DeleteBehavior.Restrict);
 
         var promotions = builder.Entity<Promotion>();
         promotions.HasIndex(item => item.Code).IsUnique();

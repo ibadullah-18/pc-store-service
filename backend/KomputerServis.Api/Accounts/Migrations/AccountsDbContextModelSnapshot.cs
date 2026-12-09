@@ -96,6 +96,37 @@ namespace KomputerServis.Api.Accounts.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("KomputerServis.Api.Accounts.SavedAddress", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CustomerId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Metro")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId");
+
+                    b.ToTable("SavedAddresses");
+                });
+
             modelBuilder.Entity("KomputerServis.Api.Catalog.Product", b =>
                 {
                     b.Property<Guid>("Id")
@@ -207,10 +238,29 @@ namespace KomputerServis.Api.Accounts.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ButtonLabel")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ButtonLinkUrl")
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("Enabled")
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("EndsUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("FocalX")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("FocalY")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("Height")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ImageFit")
+                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<string>("ImageUrl")
@@ -218,6 +268,9 @@ namespace KomputerServis.Api.Accounts.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("LinkUrl")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("PromotionId")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("SortOrder")
@@ -230,7 +283,12 @@ namespace KomputerServis.Api.Accounts.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("Width")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("PromotionId");
 
                     b.HasIndex("Enabled", "StartsUtc", "EndsUtc");
 
@@ -651,6 +709,23 @@ namespace KomputerServis.Api.Accounts.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("KomputerServis.Api.Accounts.SavedAddress", b =>
+                {
+                    b.HasOne("KomputerServis.Api.Accounts.CustomerAccount", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("KomputerServis.Api.Marketing.StoreBanner", b =>
+                {
+                    b.HasOne("KomputerServis.Api.Marketing.Promotion", null)
+                        .WithMany()
+                        .HasForeignKey("PromotionId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("KomputerServis.Api.Orders.Basket", b =>

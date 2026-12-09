@@ -21,15 +21,17 @@ internal static class OrderEndpoints
         LineInput[] Items,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IsPcBuild = false,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? BasketVersion = null,
-        [property: StringLength(32), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? PromoCode = null);
+        [property: StringLength(32), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? PromoCode = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? SavedAddressId = null);
 
     internal sealed record LineInput(Guid ProductId, int Quantity);
-    internal sealed record BasketCheckout(Guid RequestId, string Address, string? Metro, string? Note, long Version, string? PromoCode);
+    internal sealed record BasketCheckout(Guid RequestId, string? Address, string? Metro, string? Note, long Version, string? PromoCode, Guid? SavedAddressId);
 
     internal static async Task<IResult> CheckoutBasketAsync(BasketCheckout request, ClaimsPrincipal user, HttpRequest http,
         HttpResponse response, AccountsDbContext database, CancellationToken token)
     {
-        if (http.Headers["X-KomputerServis-Request"] != "1" || request.RequestId == Guid.Empty || request.Version < 1)
+        if (http.Headers["X-KomputerServis-Request"] != "1" || request.RequestId == Guid.Empty || request.Version < 1
+            || (request.SavedAddressId.HasValue && (request.Address is not null || request.Metro is not null)))
         {
             return Results.BadRequest();
         }
@@ -48,9 +50,36 @@ internal static class OrderEndpoints
             basket = null;
         }
 
+        var address = request.Address;
+        var metro = request.Metro;
+        var note = request.Note;
+        if (request.SavedAddressId is Guid addressId)
+        {
+            if (existing is not null)
+            {
+                address = existing.Address;
+                metro = existing.Metro;
+                note ??= existing.Note;
+            }
+            else
+            {
+                var saved = await AddressEndpoints.Owned(database, customerId).AsNoTracking()
+                    .SingleOrDefaultAsync(entry => entry.Id == addressId, token);
+                if (saved is null)
+                {
+                    return Results.NotFound();
+                }
+
+                address = saved.Address;
+                metro = saved.Metro;
+                note ??= saved.Note;
+            }
+        }
+
         var items = existing?.Items.Select(line => new LineInput(line.ProductId, line.Quantity)).ToArray() ?? basket!.Items();
-        return await CreateCoreAsync(new Checkout(request.RequestId, request.Address, request.Metro, request.Note, items,
-            BasketVersion: request.Version, PromoCode: request.PromoCode), user, http, response, database, token, basket);
+        return await CreateCoreAsync(new Checkout(request.RequestId, address!, metro, note, items,
+            BasketVersion: request.Version, PromoCode: request.PromoCode, SavedAddressId: request.SavedAddressId),
+            user, http, response, database, token, basket);
     }
     internal sealed record StatusInput(string Status);
 
@@ -76,7 +105,7 @@ internal static class OrderEndpoints
 
     private static async Task<IResult> CreateAsync(Checkout input, ClaimsPrincipal user, HttpRequest request,
         HttpResponse response, AccountsDbContext database, CancellationToken cancellationToken) =>
-        input.BasketVersion is not null ? Results.BadRequest()
+        input is { BasketVersion: not null } or { SavedAddressId: not null } ? Results.BadRequest()
             : await CreateCoreAsync(input, user, request, response, database, cancellationToken);
 
     private static async Task<IResult> CreateCoreAsync(Checkout input, ClaimsPrincipal user, HttpRequest request,
