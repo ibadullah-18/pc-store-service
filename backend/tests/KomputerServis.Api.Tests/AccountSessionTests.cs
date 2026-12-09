@@ -81,7 +81,7 @@ public sealed class AccountSessionTests
 
     private sealed record AccountResponse(string Email);
 
-    private sealed class TestApi : WebApplicationFactory<CustomerAccount>
+    internal sealed class TestApi : WebApplicationFactory<CustomerAccount>
     {
         private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"komputer-servis-tests-{Guid.NewGuid():N}.db");
 

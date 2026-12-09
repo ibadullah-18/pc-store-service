@@ -35,3 +35,11 @@ E-poçtu təsdiqlənmiş hesab `POST /api/accounts/login` ilə HTTPS sessiyası 
 SMTP göndərişi üçün `AccountEmail__Host`, `AccountEmail__Port`, `AccountEmail__From` və `AccountEmail__ConfirmationPage` mühit dəyişənlərini qurun. SMTP autentifikasiyası tələb edilirsə, `AccountEmail__Username` və `AccountEmail__Password` dəyərlərini secret store vasitəsilə verin. 465 portunda birbaşa TLS, digər portlarda məcburi STARTTLS işlədilir.
 
 `AccountEmail__ConfirmationPage` saytın HTTPS təsdiq səhifəsinin ünvanıdır. Təsdiq səhifəsi keçidin fragmentindən `id` və `token` dəyərlərini oxuyub təsdiq API-sinə göndərəcək. Frontend səhifəsi hələ qurulmayıb. İnteqrasiya testi xarici göndəriş əvəzinə məktub keçidini test daxilində tutur.
+
+## Admin və mağaza ayarları
+
+Mağaza ayarlarını oxumazdan əvvəl verilənlər bazası miqrasiyalarını tətbiq edin. Admin rolunu mövcud, e-poçtu təsdiqlənmiş hesaba yalnız server terminalından verin.
+
+    dotnet run --project backend/KomputerServis.Api -- grant-admin owner@example.com
+
+Rol veriləndən sonra həmin hesabla yenidən daxil olun. `PUT /api/admin/store/settings` mağaza adını, HTTPS loqo və ikon ünvanlarını və WhatsApp nömrəsini yeniləyir. Sorğuya `X-KomputerServis-Request: 1` başlığı əlavə edilir. Bu tam yeniləmədir. Boş loqo, ikon və ya nömrə sahəsi əvvəlki dəyəri silir. Dəyişikliklər `GET /api/store/settings` ünvanından görünür.

@@ -3,9 +3,16 @@ using KomputerServis.Api.Accounts;
 using KomputerServis.Api.Store;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
-var builder = WebApplication.CreateBuilder(args);
+var grantAdministrator = args.Length > 0 && args[0] == "grant-admin";
+if (grantAdministrator && (args.Length != 2 || string.IsNullOrWhiteSpace(args[1])))
+{
+    Console.Error.WriteLine("Usage: grant-admin <confirmed-email>");
+    Environment.ExitCode = 2;
+    return;
+}
+
+var builder = WebApplication.CreateBuilder(grantAdministrator ? [] : args);
 
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
@@ -25,7 +32,8 @@ builder.Services.AddIdentityCore<CustomerAccount>(options =>
     options.Password.RequireLowercase = false;
     options.Password.RequireUppercase = false;
     options.Password.RequireNonAlphanumeric = false;
-}).AddEntityFrameworkStores<AccountsDbContext>()
+}).AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<AccountsDbContext>()
     .AddSignInManager()
     .AddDefaultTokenProviders();
 builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
@@ -63,6 +71,24 @@ builder.Services.Configure<StoreSettings>(builder.Configuration.GetSection(Store
 
 var app = builder.Build();
 
+if (grantAdministrator)
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var result = await AdministratorProvisioning.GrantAsync(
+        args[1],
+        scope.ServiceProvider.GetRequiredService<UserManager<CustomerAccount>>(),
+        scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>());
+    if (!result.Succeeded)
+    {
+        Console.Error.WriteLine(string.Join(Environment.NewLine, result.Errors.Select(error => error.Description)));
+        Environment.ExitCode = 1;
+        return;
+    }
+
+    Console.WriteLine("Administrator access granted.");
+    return;
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -89,7 +115,10 @@ app.MapPost("/api/accounts/logout", AccountSessionEndpoints.LogoutAsync)
     .RequireAuthorization()
     .WithName("LogoutAccount");
 app.MapHealthChecks("/health");
-app.MapGet("/api/store/settings", (IOptionsMonitor<StoreSettings> settings) => settings.CurrentValue)
+app.MapPut("/api/admin/store/settings", StoreSettingsEndpoints.UpdateAsync)
+    .RequireAuthorization(policy => policy.RequireRole(AdministratorProvisioning.Role))
+    .WithName("UpdateStoreSettings");
+app.MapGet("/api/store/settings", StoreSettingsEndpoints.GetAsync)
     .WithName("GetStoreSettings");
 
 app.Run();
