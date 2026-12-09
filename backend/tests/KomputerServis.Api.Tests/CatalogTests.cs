@@ -84,7 +84,11 @@ public sealed class CatalogTests
         Assert.Empty((await visitor.GetFromJsonAsync<ProductPage>("/api/catalog/products?category=accessory"))!.Items);
 
         Assert.Equal(HttpStatusCode.NoContent, (await WriteAsync(admin, HttpMethod.Put, adminUrl,
-            published with { Published = false, Version = visible.Version, Stock = 2 })).StatusCode);
+            published with { Version = visible.Version, Stock = 2 })).StatusCode);
+        var lowStock = await visitor.GetFromJsonAsync<JsonElement>(publicUrl);
+        Assert.Equal(2, lowStock.GetProperty("stockRemainingAlert").GetInt32());
+        Assert.Equal(HttpStatusCode.NoContent, (await WriteAsync(admin, HttpMethod.Put, adminUrl,
+            published with { Published = false, Version = lowStock.GetProperty("version").GetInt64(), Stock = 2 })).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(publicUrl)).StatusCode);
     }
 
