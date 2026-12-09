@@ -38,8 +38,7 @@ internal static class OrderEndpoints
             .RequireAuthorization(policy => policy.RequireRole(AdministratorProvisioning.Role));
         admin.MapGet("", (AccountsDbContext database, HttpResponse response, CancellationToken token) =>
             ListAsync(database.Orders, response, token));
-        admin.MapGet("/{id:guid}", (Guid id, AccountsDbContext database, HttpResponse response, CancellationToken token) =>
-            GetAsync(database.Orders, id, response, token));
+        admin.MapGet("/{id:guid}", GetAdminAsync);
         admin.MapPut("/{id:guid}/status", UpdateStatusAsync);
     }
 
@@ -174,6 +173,7 @@ internal static class OrderEndpoints
 
         order.Status = input.Status;
         order.UpdatedUtc = DateTime.UtcNow;
+        order.StatusChanges.Add(new OrderStatusChange { Status = order.Status, ChangedUtc = order.UpdatedUtc });
         try
         {
             await database.SaveChangesAsync(cancellationToken);
@@ -198,23 +198,66 @@ internal static class OrderEndpoints
     private static async Task<IResult> GetAsync(IQueryable<Order> orders, Guid id, HttpResponse response, CancellationToken token)
     {
         response.Headers.CacheControl = "no-store";
-        var order = await orders.AsNoTracking().Include(order => order.Items).SingleOrDefaultAsync(order => order.Id == id, token);
+        var order = await WithDetails(orders).SingleOrDefaultAsync(order => order.Id == id, token);
         return order is null ? Results.NotFound() : Results.Ok(View(order));
     }
 
     private static Task<Order?> FindRequestAsync(AccountsDbContext database, string customerId, Guid requestId,
-        CancellationToken token) => database.Orders.AsNoTracking().Include(order => order.Items)
+        CancellationToken token) => WithDetails(database.Orders)
         .SingleOrDefaultAsync(order => order.CustomerId == customerId && order.RequestId == requestId, token);
 
     private static IResult Replay(Order order, string hash) =>
         order.RequestHash == hash ? Results.Ok(View(order)) : Results.Conflict();
 
-    private static object View(Order order) => new
+    private static async Task<IResult> GetAdminAsync(Guid id, AccountsDbContext database, HttpResponse response,
+        CancellationToken token)
     {
-        order.Id, order.Status, order.Address, order.Metro, order.Note, order.TotalMinor,
-        order.CreatedUtc, order.UpdatedUtc, Currency = "AZN",
-        Items = order.Items.Select(item => new { item.ProductId, item.Sku, item.Name, item.UnitPriceMinor, item.Quantity })
-    };
+        response.Headers.CacheControl = "no-store";
+        var order = await WithDetails(database.Orders).SingleOrDefaultAsync(row => row.Id == id, token);
+        if (order is null)
+        {
+            return Results.NotFound();
+        }
+
+        var customer = await database.Users.AsNoTracking().Where(user => user.Id == order.CustomerId)
+            .Select(user => new { user.FirstName, user.LastName, user.PhoneNumber }).SingleOrDefaultAsync(token);
+        return Results.Ok(View(order) with
+        {
+            CustomerName = customer is null ? null : $"{customer.FirstName} {customer.LastName}",
+            CustomerPhone = customer?.PhoneNumber
+        });
+    }
+
+    private static IQueryable<Order> WithDetails(IQueryable<Order> orders) =>
+        orders.AsNoTracking().Include(order => order.Items).Include(order => order.StatusChanges).AsSplitQuery();
+
+    private sealed record TimelineEntry(string Status, DateTime ChangedUtc);
+    private sealed record LineView(Guid ProductId, string Sku, string Name, int UnitPriceMinor, int Quantity);
+
+    private sealed record OrderView(Guid Id, string Status, string Address, string? Metro, string? Note, long TotalMinor,
+        DateTime CreatedUtc, DateTime UpdatedUtc, IEnumerable<LineView> Items, IEnumerable<TimelineEntry> Timeline)
+    {
+        public string Currency => "AZN";
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? CustomerName { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? CustomerPhone { get; init; }
+    }
+
+    private static OrderView View(Order order)
+    {
+        var created = DateTime.SpecifyKind(order.CreatedUtc, DateTimeKind.Utc);
+        var timeline = order.StatusChanges.OrderBy(change => change.Id)
+            .Select(change => new TimelineEntry(change.Status, DateTime.SpecifyKind(change.ChangedUtc, DateTimeKind.Utc)))
+            .Prepend(new TimelineEntry("pending", created));
+
+        return new OrderView(order.Id, order.Status, order.Address, order.Metro, order.Note, order.TotalMinor,
+            created, DateTime.SpecifyKind(order.UpdatedUtc, DateTimeKind.Utc),
+            order.Items.Select(item => new LineView(item.ProductId, item.Sku, item.Name, item.UnitPriceMinor, item.Quantity)),
+            timeline);
+    }
 
     private static string CustomerId(ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.NameIdentifier)!;
 

@@ -89,3 +89,5 @@ Bu Compose konfiqurasiyası lokal yoxlama üçündür. Açıq mühitdə autentif
 Parol bərpası üçün `AccountEmail__PasswordResetPage` HTTPS səhifəsini konfiqurasiya edin. `POST /api/accounts/forgot-password` təsdiqlənmiş parollu hesab üçün keçid hazırlayır. `POST /api/accounts/reset-password` səhifənin fragmentdən oxuduğu `id`, `token` və yeni `password` dəyərlərini qəbul edir. Uğurlu bərpadan sonra istifadə edilmiş token etibarsız olur.
 
 İstehsalda API proksi arxasında işləyirsə, `ReverseProxy__KnownProxy` ilə birbaşa proksinin IP ünvanını, `AllowedHosts` ilə isə açıq host adını təyin edin. Proksi `Host` dəyərini saxlamalı və HTTPS sxemini və müştəri IP-sini ötürməlidir. GitHub backend axını Release testlərini və Docker readiness yoxlamasını hər pull request və main push-da işlədir.
+
+Sifariş detalları status dəyişikliklərinin tarixçəsini göstərir. Admin detal sorğusu çatdırılma üçün müştərinin əlaqə nömrəsini də qaytarır.

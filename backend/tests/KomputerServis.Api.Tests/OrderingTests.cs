@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using KomputerServis.Api.Accounts;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -27,7 +28,7 @@ public sealed class OrderingTests
             Assert.True((await users.CreateAsync(new CustomerAccount
             {
                 UserName = email, Email = email, EmailConfirmed = true,
-                FirstName = "Əli", LastName = "Əliyev", Gender = "Kişi", Age = 29
+                FirstName = "Əli", LastName = "Əliyev", Gender = "Kişi", Age = 29, PhoneNumber = "+994501234567"
             }, password)).Succeeded);
         }
 
@@ -78,7 +79,13 @@ public sealed class OrderingTests
         Assert.Equal(HttpStatusCode.NoContent, (await WriteAsync(admin, HttpMethod.Put, statusUrl, new { status = "cancelled" })).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await WriteAsync(admin, HttpMethod.Put, statusUrl, new { status = "cancelled" })).StatusCode);
         Assert.Equal(3, (await buyer.GetFromJsonAsync<ProductView>($"/api/catalog/products/{product.Id}"))!.Stock);
-        Assert.Equal("cancelled", (await buyer.GetFromJsonAsync<OrderView>(orderUrl))!.Status);
+        var cancelled = await buyer.GetFromJsonAsync<JsonElement>(orderUrl);
+        Assert.Equal("cancelled", cancelled.GetProperty("status").GetString());
+        Assert.Equal(new[] { "pending", "cancelled" }, cancelled.GetProperty("timeline").EnumerateArray()
+            .Select(item => item.GetProperty("status").GetString()).ToArray());
+        Assert.False(cancelled.TryGetProperty("customerPhone", out _));
+        var fulfilment = await admin.GetFromJsonAsync<JsonElement>($"/api/admin/orders/{order.Id}");
+        Assert.Equal("+994501234567", fulfilment.GetProperty("customerPhone").GetString());
 
         var concurrent = await Task.WhenAll(
             WriteAsync(buyer, HttpMethod.Post, "/api/orders", checkout with { RequestId = Guid.NewGuid() }),

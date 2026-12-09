@@ -37,6 +37,7 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
         orders.HasIndex(order => new { order.CustomerId, order.CreatedUtc });
         orders.Property(order => order.Status).IsConcurrencyToken();
         orders.HasMany(order => order.Items).WithOne().IsRequired();
+        orders.HasMany(order => order.StatusChanges).WithOne().IsRequired();
         orders.HasOne<CustomerAccount>().WithMany().HasForeignKey(order => order.CustomerId).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<OrderLine>().HasOne<Product>().WithMany().HasForeignKey(item => item.ProductId).OnDelete(DeleteBehavior.Restrict);
 

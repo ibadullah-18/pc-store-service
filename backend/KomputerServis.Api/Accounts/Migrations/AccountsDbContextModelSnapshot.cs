@@ -241,6 +241,29 @@ namespace KomputerServis.Api.Accounts.Migrations
                     b.ToTable("OrderLine");
                 });
 
+            modelBuilder.Entity("KomputerServis.Api.Orders.OrderStatusChange", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("ChangedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderId");
+
+                    b.ToTable("OrderStatusChange");
+                });
+
             modelBuilder.Entity("KomputerServis.Api.PcBuilds.BuildBenchmark", b =>
                 {
                     b.Property<Guid>("Id")
@@ -545,6 +568,15 @@ namespace KomputerServis.Api.Accounts.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("KomputerServis.Api.Orders.OrderStatusChange", b =>
+                {
+                    b.HasOne("KomputerServis.Api.Orders.Order", null)
+                        .WithMany("StatusChanges")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("KomputerServis.Api.Repairs.CustomerDevice", b =>
                 {
                     b.HasOne("KomputerServis.Api.Accounts.CustomerAccount", null)
@@ -617,6 +649,8 @@ namespace KomputerServis.Api.Accounts.Migrations
             modelBuilder.Entity("KomputerServis.Api.Orders.Order", b =>
                 {
                     b.Navigation("Items");
+
+                    b.Navigation("StatusChanges");
                 });
 #pragma warning restore 612, 618
         }

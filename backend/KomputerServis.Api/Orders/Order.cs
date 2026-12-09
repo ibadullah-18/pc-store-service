@@ -14,6 +14,7 @@ internal sealed class Order
     public DateTime CreatedUtc { get; init; } = DateTime.UtcNow;
     public DateTime UpdatedUtc { get; set; } = DateTime.UtcNow;
     public List<OrderLine> Items { get; init; } = [];
+    public List<OrderStatusChange> StatusChanges { get; init; } = [];
 }
 
 internal sealed class OrderLine
@@ -24,4 +25,11 @@ internal sealed class OrderLine
     public required string Name { get; init; }
     public int UnitPriceMinor { get; init; }
     public int Quantity { get; init; }
+}
+
+internal sealed class OrderStatusChange
+{
+    public long Id { get; init; }
+    public required string Status { get; init; }
+    public DateTime ChangedUtc { get; init; }
 }
