@@ -11,28 +11,38 @@ export function formatPrice(minor: number) {
   return `${sign}${whole},${cents} ₼`;
 }
 
-const bakuDateTime = new Intl.DateTimeFormat("az-AZ", {
+/*
+ * Dates are written by hand for the same reason as prices: without az-AZ data
+ * Intl prints "2026 M12 10". Intl is used only to read the Baku wall clock,
+ * through a numeric en-US format that every runtime ships.
+ */
+const months = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avqust", "sentyabr", "oktyabr", "noyabr", "dekabr"];
+
+const bakuClock = new Intl.DateTimeFormat("en-US", {
   timeZone: "Asia/Baku",
-  day: "numeric",
-  month: "long",
   year: "numeric",
+  month: "numeric",
+  day: "numeric",
   hour: "2-digit",
   minute: "2-digit",
+  hourCycle: "h23",
 });
 
-const bakuDate = new Intl.DateTimeFormat("az-AZ", {
-  timeZone: "Asia/Baku",
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
-
-export function formatBakuDateTime(iso: string) {
-  return bakuDateTime.format(new Date(iso));
+function bakuParts(iso: string) {
+  const parts = Object.fromEntries(bakuClock.formatToParts(new Date(iso)).map((part) => [part.type, part.value]));
+  return { year: parts.year, month: months[Number(parts.month) - 1], day: Number(parts.day), hour: parts.hour, minute: parts.minute };
 }
 
+/** e.g. "10 dekabr 2026, 14:05" in Baku time. */
+export function formatBakuDateTime(iso: string) {
+  const { year, month, day, hour, minute } = bakuParts(iso);
+  return `${day} ${month} ${year}, ${hour}:${minute}`;
+}
+
+/** e.g. "10 dekabr 2026" in Baku time. */
 export function formatBakuDate(iso: string) {
-  return bakuDate.format(new Date(iso));
+  const { year, month, day } = bakuParts(iso);
+  return `${day} ${month} ${year}`;
 }
 
 /** Builds a wa.me link from a stored number; returns null when none is configured. */

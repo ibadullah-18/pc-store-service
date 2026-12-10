@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type InputHTMLAttributes, type ReactNode } from "react";
+import { useId, useState, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
 import { EyeIcon, EyeOffIcon } from "../icons";
 
 type FieldProps = InputHTMLAttributes<HTMLInputElement> & {
@@ -43,6 +43,27 @@ export function Field({ label, hint, error, reveal, aside, type = "text", ...inp
             {shown ? <EyeOffIcon /> : <EyeIcon />}
           </button>
         )}
+      </div>
+      {hint && <p id={`${id}-hint`} className="field__hint">{hint}</p>}
+      {error && <p id={`${id}-error`} className="field__error">{error}</p>}
+    </div>
+  );
+}
+
+type TextAreaFieldProps = TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; hint?: ReactNode; error?: string };
+
+/** Multi-line sibling of Field, with the same label, hint and error wiring. */
+export function TextAreaField({ label, hint, error, rows = 3, ...textarea }: TextAreaFieldProps) {
+  const id = useId();
+  const describedBy = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(" ") || undefined;
+
+  return (
+    <div className="field" data-invalid={error ? true : undefined}>
+      <div className="field__top">
+        <label htmlFor={id} className="field__label">{label}</label>
+      </div>
+      <div className="field__control">
+        <textarea id={id} rows={rows} aria-invalid={error ? true : undefined} aria-describedby={describedBy} {...textarea} />
       </div>
       {hint && <p id={`${id}-hint`} className="field__hint">{hint}</p>}
       {error && <p id={`${id}-error`} className="field__error">{error}</p>}

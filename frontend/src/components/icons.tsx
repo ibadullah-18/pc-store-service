@@ -68,3 +68,24 @@ export const GoogleMark = (p: IconProps) => (
     <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z" />
   </svg>
 );
+export const PlusIcon = (p: IconProps) => (
+  <svg {...base} {...p}><path d="M12 5v14M5 12h14" /></svg>
+);
+export const PencilIcon = (p: IconProps) => (
+  <svg {...base} {...p}><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></svg>
+);
+export const TrashIcon = (p: IconProps) => (
+  <svg {...base} {...p}><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12a1.6 1.6 0 0 0 1.6 1.5h6.2a1.6 1.6 0 0 0 1.6-1.5l.8-12" /><path d="M10 11v6M14 11v6" /></svg>
+);
+export const LaptopIcon = (p: IconProps) => (
+  <svg {...base} {...p}><rect x="4.5" y="5" width="15" height="10.5" rx="1.5" /><path d="M2.5 19h19" /></svg>
+);
+export const DesktopIcon = (p: IconProps) => (
+  <svg {...base} {...p}><rect x="6" y="3" width="12" height="18" rx="2" /><circle cx="12" cy="15.5" r="2.2" /><path d="M9.5 7h5M9.5 9.5h5" /></svg>
+);
+export const ReceiptIcon = (p: IconProps) => (
+  <svg {...base} {...p}><path d="M6 3.5h12v17l-2.5-1.6-2 1.6-1.5-1.2-1.5 1.2-2-1.6L6 20.5z" /><path d="M9 8.5h6M9 12h6M9 15.5h3" /></svg>
+);
+export const GridIcon = (p: IconProps) => (
+  <svg {...base} {...p}><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" /></svg>
+);
