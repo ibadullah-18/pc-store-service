@@ -179,21 +179,21 @@ a.acct-row:hover .acct-row__chevron { transform: translateX(3px); color: var(--i
 .acct-form__actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .acct .acct-cancel { color: var(--ink); border-color: var(--line-strong); }
 
-.acct .field__label { color: var(--ink); }
-.acct .field__hint { color: var(--muted); }
-.acct .field__error { color: var(--danger); }
-.acct .field__control input, .acct .field__control textarea {
+:is(.acct, .basket-page) .field__label { color: var(--ink); }
+:is(.acct, .basket-page) .field__hint { color: var(--muted); }
+:is(.acct, .basket-page) .field__error { color: var(--danger); }
+:is(.acct, .basket-page) .field__control input, :is(.acct, .basket-page) .field__control textarea {
   width: 100%; border-radius: 11px; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); font-size: .94rem;
   transition: border-color .2s, box-shadow .2s;
 }
-.acct .field__control textarea { display: block; padding: 11px 14px; resize: vertical; min-height: 64px; line-height: 1.5; }
-.acct .field__control input::placeholder, .acct .field__control textarea::placeholder { color: #9aa3ba; }
-.acct .field__control input:hover, .acct .field__control textarea:hover { border-color: var(--steel); }
-.acct .field__control input:focus, .acct .field__control textarea:focus {
+:is(.acct, .basket-page) .field__control textarea { display: block; padding: 11px 14px; resize: vertical; min-height: 64px; line-height: 1.5; }
+:is(.acct, .basket-page) .field__control input::placeholder, :is(.acct, .basket-page) .field__control textarea::placeholder { color: #9aa3ba; }
+:is(.acct, .basket-page) .field__control input:hover, :is(.acct, .basket-page) .field__control textarea:hover { border-color: var(--steel); }
+:is(.acct, .basket-page) .field__control input:focus, :is(.acct, .basket-page) .field__control textarea:focus {
   outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px rgb(74 108 240 / .18); background: var(--card);
 }
-.acct .field__control input:-webkit-autofill { -webkit-text-fill-color: var(--ink); box-shadow: 0 0 0 40px var(--card) inset; caret-color: var(--ink); }
-.acct .field[data-invalid] input, .acct .field[data-invalid] textarea { border-color: var(--danger); }
+:is(.acct, .basket-page) .field__control input:-webkit-autofill { -webkit-text-fill-color: var(--ink); box-shadow: 0 0 0 40px var(--card) inset; caret-color: var(--ink); }
+:is(.acct, .basket-page) .field[data-invalid] input, :is(.acct, .basket-page) .field[data-invalid] textarea { border-color: var(--danger); }
 .acct .choice__option span { border-color: var(--line-strong); background: var(--card); color: var(--steel); }
 .acct .choice__option input:checked + span { border-color: var(--focus); background: #eef2ff; color: var(--ink); }
 .acct .choice { max-width: 360px; }
