@@ -8,6 +8,7 @@ import { categories } from "@/lib/catalog";
 import { Logo } from "../brand/logo";
 import { BasketIcon, ChevronIcon, CloseIcon, MenuIcon, SearchIcon } from "../icons";
 import { ProductVisual } from "../product-visual";
+import { AccountMenu } from "./account-menu";
 import { SearchDialog, type SearchDialogHandle } from "./search-dialog";
 
 const links = [
@@ -176,7 +177,7 @@ export function SiteNav({ pathname }: { pathname: string | null }) {
             <BasketIcon />
             {basketCount > 0 && <span className="nav__badge counter-type">{basketCount > 99 ? "99+" : basketCount}</span>}
           </Link>
-          <Link href="/giris" className="button button--signal nav__login">Giriş</Link>
+          <AccountMenu pathname={pathname} />
         </div>
       </div>
 
