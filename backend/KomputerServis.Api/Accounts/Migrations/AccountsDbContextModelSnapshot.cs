@@ -127,12 +127,51 @@ namespace KomputerServis.Api.Accounts.Migrations
                     b.ToTable("SavedAddresses");
                 });
 
+            modelBuilder.Entity("KomputerServis.Api.Administration.AuditEvent", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ActorId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Changes")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Entity")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("EntityId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("OccurredUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RequestId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Entity", "EntityId", "Id");
+
+                    b.ToTable("AuditEvents");
+                });
+
             modelBuilder.Entity("KomputerServis.Api.Administration.StaffAccess", b =>
                 {
                     b.Property<string>("CustomerId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("PermissionsJson")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .HasColumnType("TEXT");
 
@@ -405,6 +444,13 @@ namespace KomputerServis.Api.Accounts.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("CashReceivedUtc")
+                        .IsConcurrencyToken()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CashRecordedBy")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("CreatedUtc")
                         .HasColumnType("TEXT");
 
@@ -434,6 +480,9 @@ namespace KomputerServis.Api.Accounts.Migrations
                     b.Property<Guid>("RequestId")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("ReservationExpiresUtc")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Status")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -447,10 +496,14 @@ namespace KomputerServis.Api.Accounts.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CashReceivedUtc");
+
                     b.HasIndex("CustomerId", "CreatedUtc");
 
                     b.HasIndex("CustomerId", "RequestId")
                         .IsUnique();
+
+                    b.HasIndex("Status", "ReservationExpiresUtc");
 
                     b.ToTable("Orders");
                 });

@@ -42,6 +42,8 @@ internal static class DashboardEndpoint
         var repairs = await database.Repairs.CountAsync(repair => repair.CreatedUtc >= start && repair.CreatedUtc <= now, token);
         var deliveredRevenueMinor = await database.Orders.Where(order => order.Status == "delivered"
             && order.UpdatedUtc >= start && order.UpdatedUtc <= now).SumAsync(order => order.TotalMinor, token);
-        return new { startUtc = start, orders, repairs, deliveredRevenueMinor };
+        var cashReceivedMinor = await database.Orders.Where(order => order.CashReceivedUtc >= start
+            && order.CashReceivedUtc <= now).SumAsync(order => order.TotalMinor, token);
+        return new { startUtc = start, orders, repairs, deliveredRevenueMinor, cashReceivedMinor };
     }
 }

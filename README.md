@@ -129,3 +129,18 @@ Frontend serveri standart olaraq lokal backend-i `http://127.0.0.1:51994` ünvan
     docker compose -f compose.backend.yaml exec -T -e DemoCatalog__Enabled=true api dotnet KomputerServis.Api.dll seed-demo-catalog
 
 Demo qiymətlər və stok nümunə məlumatıdır. Əmr mövcud demo SKU-larını dəyişmir və təkrar icrada dublikat yaratmır.
+
+## Nağd ödəniş və əməliyyat izləmə
+
+`PUT /api/admin/orders/{id}/cash` sifarişin yekun məbləğini qəpiklə `amountMinor` sahəsində qəbul edir. Əməliyyat `cash-payments` icazəsi tələb edir və yalnız göndərilmiş və ya təhvil verilmiş sifariş üçün işləyir. Eyni təsdiqin təkrarı yeni ödəniş yaratmır. Dashboard çatdırılmış sifarişlərin məbləğini və faktiki qəbul edilmiş nağd pulu ayrı göstərir.
+
+Yeni təsdiqlənməmiş sifarişlərin rezervi standart olaraq 24 saatdır. `Orders__ReservationHours` ilə 1–168 saat aralığında dəyişdirilir. Rezerv vaxtı keçən sifariş işçi tərəfindən təsdiqlənə bilmir. Arxa plan servisi onun stokunu qaytarır və statusunu `expired` edir. Əvvəlki sifarişlərə geriyə doğru rezerv müddəti tətbiq edilmir.
+
+`GET /api/admin/audit` qiymət və stok, sifariş statusu, nağd ödəniş, kampaniya və işçi icazəsi dəyişikliklərini aktor və sorğu ID-si ilə göstərir. `entity`, `entityId` və `beforeId` ilə süzmək və səhifələmək olar. API cavabındakı `X-Request-ID` server xəta qeydləri ilə əlaqələndirilir.
+
+### SQLite ehtiyat nüsxəsi
+
+    docker compose -f compose.backend.yaml exec -T api dotnet KomputerServis.Api.dll backup-db /data/backup-unique.db
+    docker compose -f compose.backend.yaml exec -T api dotnet KomputerServis.Api.dll verify-backup /data/backup-unique.db
+
+Əmr mövcud faylı əvəz etmir. Bərpanı sınaqdan keçirmək üçün nüsxəni yeni fayla köçürün və ayrı API instansiyasında `ConnectionStrings__Accounts` parametrini həmin fayla yönləndirin. İstehsal nüsxələri təhlükəsiz və əsas verilənlər bazasından ayrı saxlanmalıdır.

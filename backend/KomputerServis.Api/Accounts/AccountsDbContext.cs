@@ -19,6 +19,7 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
     internal DbSet<Product> Products => Set<Product>();
     internal DbSet<Brand> Brands => Set<Brand>();
     internal DbSet<StaffAccess> StaffAccess => Set<StaffAccess>();
+    internal DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     internal DbSet<CatalogFilter> CatalogFilters => Set<CatalogFilter>();
     internal DbSet<Order> Orders => Set<Order>();
     internal DbSet<Basket> Baskets => Set<Basket>();
@@ -47,6 +48,8 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
 
         var staff = builder.Entity<StaffAccess>();
         staff.HasKey(access => access.CustomerId);
+        staff.Property(access => access.PermissionsJson).IsConcurrencyToken();
+        builder.Entity<AuditEvent>().HasIndex(item => new { item.Entity, item.EntityId, item.Id });
         staff.HasOne<CustomerAccount>().WithOne().HasForeignKey<StaffAccess>(access => access.CustomerId).OnDelete(DeleteBehavior.Cascade);
 
         var addresses = builder.Entity<SavedAddress>();
@@ -68,6 +71,9 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
         orders.HasIndex(order => new { order.CustomerId, order.RequestId }).IsUnique();
         orders.HasIndex(order => new { order.CustomerId, order.CreatedUtc });
         orders.Property(order => order.Status).IsConcurrencyToken();
+        orders.Property(order => order.CashReceivedUtc).IsConcurrencyToken();
+        orders.HasIndex(order => order.CashReceivedUtc);
+        orders.HasIndex(order => new { order.Status, order.ReservationExpiresUtc });
         orders.HasMany(order => order.Items).WithOne().IsRequired();
         orders.HasMany(order => order.StatusChanges).WithOne().IsRequired();
         orders.HasOne<CustomerAccount>().WithMany().HasForeignKey(order => order.CustomerId).OnDelete(DeleteBehavior.Restrict);

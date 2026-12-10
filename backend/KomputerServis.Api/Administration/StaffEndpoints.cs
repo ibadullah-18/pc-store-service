@@ -4,25 +4,27 @@ using System.Text.Json;
 using KomputerServis.Api.Accounts;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.Sqlite;
 
 namespace KomputerServis.Api.Administration;
 
 internal sealed class StaffAccess
 {
     public required string CustomerId { get; init; }
-    public required string PermissionsJson { get; init; }
+    public required string PermissionsJson { get; set; }
 }
 
 internal static class StaffPermissions
 {
     internal const string Orders = "orders";
+    internal const string CashPayments = "cash-payments";
     internal const string Marketing = "marketing";
     internal const string Catalog = "catalog";
     internal const string Repairs = "repairs";
     internal const string SiteContent = "site-content";
     internal const string Dashboard = "dashboard";
 
-    internal static readonly string[] Available = [Orders, Marketing, Catalog, Repairs, SiteContent, Dashboard];
+    internal static readonly string[] Available = [Orders, CashPayments, Marketing, Catalog, Repairs, SiteContent, Dashboard];
 
     internal static T RequireStaffPermission<T>(this T endpoint, string permission) where T : IEndpointConventionBuilder =>
         endpoint.RequireAuthorization(policy => policy.RequireAuthenticatedUser().RequireAssertion(async context =>
@@ -86,7 +88,7 @@ internal static class StaffEndpoints
     {
         if (request.Headers["X-KomputerServis-Request"] != "1"
             || !Validator.TryValidateObject(input, new ValidationContext(input), null, true)
-            || input.Permissions is not { Length: > 0 and <= 6 }
+            || input.Permissions is not { Length: > 0 } || input.Permissions.Length > StaffPermissions.Available.Length
             || input.Permissions.Any(permission => !StaffPermissions.Available.Contains(permission)))
         {
             return Results.BadRequest();
@@ -104,12 +106,17 @@ internal static class StaffEndpoints
         }
 
         var json = JsonSerializer.Serialize(input.Permissions.Distinct().Order());
-        await database.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO StaffAccess (CustomerId, PermissionsJson)
-            VALUES ({account.Id}, {json})
-            ON CONFLICT (CustomerId) DO UPDATE SET PermissionsJson = excluded.PermissionsJson
-            """, token);
-        return Results.NoContent();
+        var access = await database.StaffAccess.FindAsync([account.Id], token);
+        if (access is null)
+        {
+            database.StaffAccess.Add(new StaffAccess { CustomerId = account.Id, PermissionsJson = json });
+        }
+        else
+        {
+            access.PermissionsJson = json;
+        }
+
+        return await SaveChangesAsync(database, token);
     }
 
     private static async Task<IResult> RevokeAsync(string id, HttpRequest request, AccountsDbContext database, CancellationToken token)
@@ -119,7 +126,27 @@ internal static class StaffEndpoints
             return Results.BadRequest();
         }
 
-        var deleted = await database.StaffAccess.Where(item => item.CustomerId == id).ExecuteDeleteAsync(token);
-        return deleted == 0 ? Results.NotFound() : Results.NoContent();
+        var access = await database.StaffAccess.FindAsync([id], token);
+        if (access is null)
+        {
+            return Results.NotFound();
+        }
+
+        database.StaffAccess.Remove(access);
+        return await SaveChangesAsync(database, token);
+    }
+
+    private static async Task<IResult> SaveChangesAsync(AccountsDbContext database, CancellationToken token)
+    {
+        try
+        {
+            await database.SaveChangesAsync(token);
+            return Results.NoContent();
+        }
+        catch (DbUpdateException exception) when (exception is DbUpdateConcurrencyException
+            || exception.InnerException is SqliteException { SqliteExtendedErrorCode: 1555 or 2067 })
+        {
+            return Results.Conflict();
+        }
     }
 }

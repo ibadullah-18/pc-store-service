@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using KomputerServis.Api.Accounts;
+using KomputerServis.Api.Orders;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -121,6 +122,33 @@ public sealed class OrderingTests
             Assert.Equal(HttpStatusCode.NoContent, (await WriteAsync(admin, HttpMethod.Put,
                 $"/api/admin/orders/{activeOrder.Id}/status", new { status })).StatusCode);
         }
+
+        var cashUrl = $"/api/admin/orders/{activeOrder.Id}/cash";
+        Assert.Equal(HttpStatusCode.Forbidden, (await WriteAsync(buyer, HttpMethod.Put, cashUrl, new { amountMinor = 90000 })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await WriteAsync(admin, HttpMethod.Put, cashUrl, new { amountMinor = 1 })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await WriteAsync(admin, HttpMethod.Put, cashUrl, new { amountMinor = 90000 })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await WriteAsync(admin, HttpMethod.Put, cashUrl, new { amountMinor = 90000 })).StatusCode);
+        var paid = await admin.GetFromJsonAsync<JsonElement>($"/api/admin/orders/{activeOrder.Id}");
+        Assert.Equal("received", paid.GetProperty("paymentStatus").GetString());
+        Assert.False(string.IsNullOrWhiteSpace(paid.GetProperty("cashRecordedBy").GetString()));
+        var dashboard = await admin.GetFromJsonAsync<JsonElement>("/api/admin/dashboard");
+        Assert.Equal(90000, dashboard.GetProperty("day").GetProperty("cashReceivedMinor").GetInt64());
+
+        var audit = await admin.GetFromJsonAsync<JsonElement>($"/api/admin/audit?entity=order&entityId={activeOrder.Id}");
+        Assert.Single(audit.EnumerateArray(), item => item.GetProperty("changes").TryGetProperty("CashReceivedUtc", out _));
+        Assert.Equal(HttpStatusCode.Forbidden, (await buyer.GetAsync("/api/admin/audit")).StatusCode);
+
+        using var last = await WriteAsync(buyer, HttpMethod.Post, "/api/orders",
+            checkout with { RequestId = Guid.NewGuid(), Items = [new Line(product.Id, 1)] });
+        Assert.Equal(HttpStatusCode.Created, last.StatusCode);
+        var reservedOrder = (await last.Content.ReadFromJsonAsync<OrderView>())!;
+        var database = scope.ServiceProvider.GetRequiredService<AccountsDbContext>();
+        Assert.Equal(0, await ReservationExpiry.ReleaseAsync(database, DateTime.UtcNow, CancellationToken.None));
+        var afterExpiry = DateTime.UtcNow.AddDays(8);
+        Assert.Equal(1, await ReservationExpiry.ReleaseAsync(database, afterExpiry, CancellationToken.None));
+        Assert.Equal(0, await ReservationExpiry.ReleaseAsync(database, afterExpiry, CancellationToken.None));
+        var expired = await buyer.GetFromJsonAsync<OrderView>($"/api/orders/{reservedOrder.Id}");
+        Assert.Equal("expired", expired!.Status);
 
         var completed = await admin.GetFromJsonAsync<OrderView[]>("/api/admin/orders?status=completed&page=1&pageSize=1");
         Assert.Equal(activeOrder.Id, Assert.Single(completed!).Id);

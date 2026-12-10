@@ -22,13 +22,22 @@ if (grantAdministrator && (args.Length != 2 || string.IsNullOrWhiteSpace(args[1]
     return;
 }
 
+var backupOperation = args.FirstOrDefault() is "backup-db" or "verify-backup";
+if (backupOperation && (args.Length != 2 || string.IsNullOrWhiteSpace(args[1])))
+{
+    Console.Error.WriteLine("Usage: backup-db <file> or verify-backup <file>");
+    Environment.ExitCode = 2;
+    return;
+}
+
 var migrate = args is ["migrate"];
 var seedDemoCatalog = args is ["seed-demo-catalog"];
-var builder = WebApplication.CreateBuilder(grantAdministrator || migrate || seedDemoCatalog ? [] : args);
+var builder = WebApplication.CreateBuilder(grantAdministrator || migrate || seedDemoCatalog || backupOperation ? [] : args);
 
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 128 * 1024);
 builder.Services.AddOpenApi();
-builder.Services.AddProblemDetails();
+builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
+    context.ProblemDetails.Extensions["requestId"] = context.HttpContext.TraceIdentifier);
 var trustedProxy = builder.Configuration["ReverseProxy:KnownProxy"];
 if (!string.IsNullOrWhiteSpace(trustedProxy))
 {
@@ -55,6 +64,7 @@ if (builder.Configuration["DataProtection:KeyDirectory"] is { Length: > 0 } keyD
     dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keyDirectory));
 }
 builder.Services.AddValidation();
+builder.Services.AddHostedService<ReservationExpiry>();
 builder.Services.Configure<AccountEmailOptions>(builder.Configuration.GetSection("AccountEmail"));
 builder.Services.AddScoped<IEmailSender<CustomerAccount>, AccountEmailSender>();
 builder.Services.AddScoped<AccountConfirmation>();
@@ -64,7 +74,10 @@ builder.Services.AddScoped<RepairAssistant>();
 builder.Services.AddHttpClient("catalog-ai", client => client.Timeout = TimeSpan.FromSeconds(5));
 builder.Services.AddHttpClient("ga4");
 builder.Services.AddSingleton<IAnalyticsAccessToken, GoogleAnalyticsAccessToken>();
-builder.Services.AddDbContext<AccountsDbContext>(options => options.UseSqlite(
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<AuditInterceptor>();
+builder.Services.AddDbContext<AccountsDbContext>((services, options) => options
+    .AddInterceptors(services.GetRequiredService<AuditInterceptor>()).UseSqlite(
     builder.Configuration.GetConnectionString("Accounts")
     ?? $"Data Source={Path.Combine(builder.Environment.ContentRootPath, "accounts.db")}"));
 builder.Services.AddIdentityCore<CustomerAccount>(options =>
@@ -119,6 +132,23 @@ builder.Services.AddApiTrafficLimits();
 builder.Services.Configure<StoreSettings>(builder.Configuration.GetSection(StoreSettings.SectionName));
 
 var app = builder.Build();
+
+if (backupOperation)
+{
+    if (args[0] == "backup-db")
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        DatabaseBackup.Create(scope.ServiceProvider.GetRequiredService<AccountsDbContext>(), args[1]);
+        Console.WriteLine("Database backup created and verified.");
+    }
+    else
+    {
+        DatabaseBackup.Verify(args[1]);
+        Console.WriteLine("Database backup verified.");
+    }
+
+    return;
+}
 
 if (seedDemoCatalog)
 {
@@ -175,6 +205,26 @@ else
     app.UseHsts();
 }
 
+app.Use(async (context, next) =>
+{
+    context.Response.OnStarting(() =>
+    {
+        context.Response.Headers["X-Request-ID"] = context.TraceIdentifier;
+        return Task.CompletedTask;
+    });
+    context.Response.OnCompleted(() =>
+    {
+        if (context.Response.StatusCode >= 500)
+        {
+            app.Logger.LogWarning("Request {RequestId} at {Endpoint} returned HTTP {StatusCode}.",
+                context.TraceIdentifier, context.GetEndpoint()?.DisplayName, context.Response.StatusCode);
+        }
+
+        return Task.CompletedTask;
+    });
+    await next(context);
+});
+
 app.UseHttpsRedirection();
 app.UseRouting();
 app.UseAuthentication();
@@ -212,11 +262,13 @@ app.MapCatalog();
 app.MapCatalogContent();
 app.MapCatalogSearch();
 app.MapOrders();
+app.MapCashPayment();
 app.MapBasket();
 app.MapAddresses();
 app.MapPromotions();
 app.MapBanners();
 app.MapStaff();
+app.MapAudit();
 app.MapDashboard();
 app.MapAnalytics();
 app.MapSiteContent();

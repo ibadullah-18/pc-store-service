@@ -184,10 +184,13 @@ internal static class OrderEndpoints
             promotion.Version++;
         }
 
+        var reservationHours = request.HttpContext.RequestServices.GetRequiredService<IConfiguration>()
+            .GetValue("Orders:ReservationHours", 24);
         var order = new Order
         {
             CustomerId = customerId, RequestId = input.RequestId, RequestHash = hash,
             Address = input.Address, Metro = input.Metro, Note = input.Note,
+            ReservationExpiresUtc = DateTime.UtcNow.AddHours(Math.Clamp(reservationHours, 1, 168)),
             TotalMinor = subtotal - discount, DiscountMinor = discount,
             PromotionTitle = discount > 0 ? promotion!.Title : null, PromoCode = input.PromoCode, Items = items
         };
@@ -239,42 +242,21 @@ internal static class OrderEndpoints
             return Results.NoContent();
         }
 
-        if ((order.Status, input.Status) is not (("pending", "confirmed" or "cancelled")
-            or ("confirmed", "shipped" or "cancelled") or ("shipped", "delivered")))
+        var now = DateTime.UtcNow;
+        if (input.Status == "confirmed" && order.ReservationExpiresUtc <= now)
         {
-            return Results.Conflict();
+            return Results.Conflict(new { code = "reservation-expired" });
         }
 
-        if (input.Status == "cancelled")
-        {
-            var ids = order.Items.Select(item => item.ProductId).ToArray();
-            var products = await database.Products.Where(product => ids.Contains(product.Id))
-                .ToDictionaryAsync(product => product.Id, cancellationToken);
-            foreach (var item in order.Items)
-            {
-                if (!products.TryGetValue(item.ProductId, out var product) || product.Stock > int.MaxValue - item.Quantity)
-                {
-                    return Results.Conflict();
-                }
-
-                product.Stock += item.Quantity;
-                product.Version++;
-            }
-        }
-
-        order.Status = input.Status;
-        order.UpdatedUtc = DateTime.UtcNow;
-        order.StatusChanges.Add(new OrderStatusChange { Status = order.Status, ChangedUtc = order.UpdatedUtc });
         try
         {
-            await database.SaveChangesAsync(cancellationToken);
+            return await OrderTransitions.TryApplyAsync(order, input.Status, now, database, cancellationToken)
+                ? Results.NoContent() : Results.Conflict();
         }
         catch (DbUpdateConcurrencyException)
         {
             return Results.Conflict();
         }
-
-        return Results.NoContent();
     }
 
     private static async Task<IResult> ListAsync(IQueryable<Order> orders, HttpResponse response, CancellationToken token,
@@ -284,7 +266,7 @@ internal static class OrderEndpoints
         var currentPage = page ?? 1;
         var size = pageSize ?? 50;
         if (currentPage is < 1 or > 10_000 || size is < 1 or > 100
-            || status is not (null or "pending" or "confirmed" or "shipped" or "delivered" or "completed" or "cancelled"))
+            || status is not (null or "pending" or "confirmed" or "shipped" or "delivered" or "completed" or "cancelled" or "expired"))
         {
             return Results.BadRequest();
         }
@@ -297,7 +279,7 @@ internal static class OrderEndpoints
 
         return Results.Ok(await orders.AsNoTracking().OrderByDescending(order => order.CreatedUtc)
             .ThenByDescending(order => order.Id).Skip((currentPage - 1) * size).Take(size)
-            .Select(order => new { order.Id, order.Status, order.TotalMinor, order.CreatedUtc, order.UpdatedUtc, Currency = "AZN" })
+            .Select(order => new { order.Id, order.Status, order.TotalMinor, order.CreatedUtc, order.UpdatedUtc, PaymentStatus = order.TotalMinor == 0 ? "not-required" : order.CashReceivedUtc != null ? "received" : "pending", Currency = "AZN" })
             .ToListAsync(token));
     }
 
@@ -330,7 +312,8 @@ internal static class OrderEndpoints
         return Results.Ok(View(order) with
         {
             CustomerName = customer is null ? null : $"{customer.FirstName} {customer.LastName}",
-            CustomerPhone = customer?.PhoneNumber
+            CustomerPhone = customer?.PhoneNumber,
+            CashRecordedBy = order.CashRecordedBy
         });
     }
 
@@ -345,6 +328,13 @@ internal static class OrderEndpoints
     {
         public string Currency => "AZN";
         public long SubtotalMinor => TotalMinor + DiscountMinor;
+        public string PaymentMethod => "cash";
+        public string PaymentStatus => TotalMinor == 0 ? "not-required" : CashReceivedUtc is null ? "pending" : "received";
+        public DateTime? CashReceivedUtc { get; init; }
+        public DateTime? ReservationExpiresUtc { get; init; }
+        public long CashReceivedMinor => CashReceivedUtc is null ? 0 : TotalMinor;
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? CashRecordedBy { get; init; }
         public long DiscountMinor { get; init; }
         public string? PromotionTitle { get; init; }
         public string? PromoCode { get; init; }
@@ -368,7 +358,9 @@ internal static class OrderEndpoints
             order.Items.Select(item => new LineView(item.ProductId, item.Sku, item.Name, item.UnitPriceMinor, item.Quantity)),
             timeline)
         {
-            DiscountMinor = order.DiscountMinor, PromotionTitle = order.PromotionTitle, PromoCode = order.PromoCode
+            DiscountMinor = order.DiscountMinor, PromotionTitle = order.PromotionTitle, PromoCode = order.PromoCode,
+            ReservationExpiresUtc = order.ReservationExpiresUtc is DateTime expiry ? DateTime.SpecifyKind(expiry, DateTimeKind.Utc) : null,
+            CashReceivedUtc = order.CashReceivedUtc is DateTime utc ? DateTime.SpecifyKind(utc, DateTimeKind.Utc) : null
         };
     }
 

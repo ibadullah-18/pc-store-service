@@ -11,6 +11,9 @@ internal sealed class Order
     public string? Note { get; init; }
     public string Status { get; set; } = "pending";
     public long TotalMinor { get; init; }
+    public DateTime? ReservationExpiresUtc { get; init; }
+    public DateTime? CashReceivedUtc { get; set; }
+    public string? CashRecordedBy { get; set; }
     public long DiscountMinor { get; init; }
     public string? PromotionTitle { get; init; }
     public string? PromoCode { get; init; }
