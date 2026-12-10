@@ -144,3 +144,14 @@ Yeni təsdiqlənməmiş sifarişlərin rezervi standart olaraq 24 saatdır. `Ord
     docker compose -f compose.backend.yaml exec -T api dotnet KomputerServis.Api.dll verify-backup /data/backup-unique.db
 
 Əmr mövcud faylı əvəz etmir. Bərpanı sınaqdan keçirmək üçün nüsxəni yeni fayla köçürün və ayrı API instansiyasında `ConnectionStrings__Accounts` parametrini həmin fayla yönləndirin. İstehsal nüsxələri təhlükəsiz və əsas verilənlər bazasından ayrı saxlanmalıdır.
+
+### Avtomatik kənar ehtiyat nüsxəsi və xəbərdarlıqlar
+
+Docker üçün yalnız API konteynerinin oxuduğu lokal `.env.operations` faylında parametrləri təyin edin. Fayl Git tərəfindən izlənilmir.
+
+- `OffsiteBackup__DirectoryUrl` yazma icazəsi olan özəl HTTPS WebDAV qovluğudur. URL `/` ilə bitməlidir. Saxlama təminatçısı serverdə şifrələmə və nüsxə saxlama müddəti ilə konfiqurasiya olunur.
+- `OffsiteBackup__Username` və `OffsiteBackup__Password`, yaxud `OffsiteBackup__BearerToken` ilə saxlama xidmətinə giriş verilir.
+- `OffsiteBackup__IntervalHours` standart olaraq 24 saatdır. Docker son uğurlu göndərişi volume-da saxlayır. Uğursuz göndəriş 15 dəqiqə sonra təkrarlanır.
+- `OperationalAlerts__WebhookUrl` HTTPS bildiriş ünvanıdır. `OperationalAlerts__Format` üçün `discord`, `slack` və ya `json` seçilir. HTTP 5xx və backup xətaları bildirilir. Eyni növ hadisə beş dəqiqə ərzində təkrarlanarsa bir bildiriş göndərilir.
+
+Ayarları verdikdən sonra `docker compose -f compose.backend.yaml up --build --wait` ilə API-ni yenidən başladın. İlk backup uğurlu göndərişi olmayan instansiyada başladıqda yoxlanılır və göndərilir. Kənar yaddaşdan endirilmiş faylı `verify-backup` əmri ilə yoxlamaq olar. Webhook və yaddaş məlumatlarını Git-ə yerləşdirməyin.

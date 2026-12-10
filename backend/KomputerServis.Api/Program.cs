@@ -65,6 +65,17 @@ if (builder.Configuration["DataProtection:KeyDirectory"] is { Length: > 0 } keyD
 }
 builder.Services.AddValidation();
 builder.Services.AddHostedService<ReservationExpiry>();
+builder.Services.Configure<OperationalAlertOptions>(builder.Configuration.GetSection("OperationalAlerts"));
+builder.Services.Configure<OffsiteBackupOptions>(builder.Configuration.GetSection("OffsiteBackup"));
+builder.Services.AddHttpClient("offsite-backup", client => client.Timeout = TimeSpan.FromMinutes(5))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false })
+    .RemoveAllLoggers();
+builder.Services.AddHttpClient("operational-alerts", client => client.Timeout = TimeSpan.FromSeconds(10))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false })
+    .RemoveAllLoggers();
+builder.Services.AddSingleton<OperationalAlerts>();
+builder.Services.AddHostedService(services => services.GetRequiredService<OperationalAlerts>());
+builder.Services.AddHostedService<OffsiteBackup>();
 builder.Services.Configure<AccountEmailOptions>(builder.Configuration.GetSection("AccountEmail"));
 builder.Services.AddScoped<IEmailSender<CustomerAccount>, AccountEmailSender>();
 builder.Services.AddScoped<AccountConfirmation>();
@@ -205,6 +216,7 @@ else
     app.UseHsts();
 }
 
+var operationalAlerts = app.Services.GetRequiredService<OperationalAlerts>();
 app.Use(async (context, next) =>
 {
     context.Response.OnStarting(() =>
@@ -218,6 +230,9 @@ app.Use(async (context, next) =>
         {
             app.Logger.LogWarning("Request {RequestId} at {Endpoint} returned HTTP {StatusCode}.",
                 context.TraceIdentifier, context.GetEndpoint()?.DisplayName, context.Response.StatusCode);
+            var route = (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText;
+            operationalAlerts.Publish(new OperationalAlert("http-5xx", context.TraceIdentifier, route,
+                context.Response.StatusCode, DateTimeOffset.UtcNow));
         }
 
         return Task.CompletedTask;

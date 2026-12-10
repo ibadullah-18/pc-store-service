@@ -4,7 +4,7 @@ x-backend: &backend
   image: komputer-servis-api:local
   build:
     context: ./backend/KomputerServis.Api
-  environment:
+  environment: &backend-environment
     ASPNETCORE_ENVIRONMENT: Production
     ConnectionStrings__Accounts: Data Source=/data/accounts.db
     DataProtection__KeyDirectory: /data/keys
@@ -28,6 +28,12 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+    env_file:
+      - path: ./.env.operations
+        required: false
+    environment:
+      <<: *backend-environment
+      OffsiteBackup__StateDirectory: /data/operational
     ports:
       - "127.0.0.1:${KOMPUTERSERVIS_BACKEND_PORT:-51994}:8080"
     healthcheck:
