@@ -28,6 +28,7 @@ export function AddToBasket({ productId, productName, inStock, compact }: Props)
     try {
       await addToBasket(productId);
       setState({ kind: "added" });
+      window.dispatchEvent(new Event("basket:changed"));
     } catch (error) {
       if (error instanceof ApiRequestError && error.detail.status === 401) {
         router.push(`/giris?next=${encodeURIComponent(pathname)}`);

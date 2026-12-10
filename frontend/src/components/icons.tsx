@@ -1,4 +1,4 @@
-type IconProps = { className?: string };
+type IconProps = { className?: string; style?: React.CSSProperties };
 
 const base = {
   viewBox: "0 0 24 24",
