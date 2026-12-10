@@ -1,13 +1,14 @@
-const money = new Intl.NumberFormat("az-AZ", {
-  style: "currency",
-  currency: "AZN",
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
-/** Formats qəpik as AZN in the az-AZ locale, e.g. 49990 → "499,90 ₼". */
+/**
+ * Formats qəpik as AZN the way az-AZ writes it, e.g. 123456 → "1.234,56 ₼".
+ * Written by hand rather than with Intl: some browsers ship without Azerbaijani
+ * locale data and fall back to "AZN 1,234.56", which breaks hydration.
+ */
 export function formatPrice(minor: number) {
-  return money.format(minor / 100);
+  const sign = minor < 0 ? "-" : "";
+  const abs = Math.abs(Math.round(minor));
+  const whole = Math.floor(abs / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  const cents = (abs % 100).toString().padStart(2, "0");
+  return `${sign}${whole},${cents} ₼`;
 }
 
 const bakuDateTime = new Intl.DateTimeFormat("az-AZ", {

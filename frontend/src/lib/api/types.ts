@@ -82,3 +82,26 @@ export type BasketLine = {
 };
 
 export type Basket = { version: number; items: BasketLine[]; subtotalMinor: number };
+
+export type PcPartKind = "case" | "motherboard" | "cpu" | "memory" | "storage" | "gpu" | "psu" | "cooler";
+
+export type PcPartSpec = {
+  kind: PcPartKind;
+  socket: string | null;
+  memoryStandard: string | null;
+  formFactor: string | null;
+  powerWatts: number | null;
+  lengthMm: number | null;
+  maxGpuLengthMm: number | null;
+  supportedFormFactors: string[] | null;
+  supportedCpuProductIds: string[] | null;
+};
+
+export type PcPart = { id: string; sku: string; name: string; stock: number; priceMinor: number; specification: PcPartSpec | null };
+export type PcPartPage = { items: PcPart[]; currency: string; page: number; hasMore: boolean };
+
+export type PcIssue = { code: string; parts: string[] | null };
+export type PcBenchmark = {
+  id: string; title: string; resolution: string; preset: string; averageFps: number; sourceUrl: string; recordedUtc: string;
+};
+export type PcCheck = { totalMinor: number; currency: string; canOrder: boolean; issues: PcIssue[]; benchmarks: PcBenchmark[] };
