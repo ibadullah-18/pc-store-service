@@ -28,8 +28,16 @@ const bakuClock = new Intl.DateTimeFormat("en-US", {
   hourCycle: "h23",
 });
 
+/**
+ * The API stores UTC but returns some timestamps without a zone ("2026-12-10T17:11:16"),
+ * which browsers would read as local time. A value without a zone is UTC.
+ */
+export function parseUtc(iso: string) {
+  return new Date(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(iso) ? iso : `${iso}Z`);
+}
+
 function bakuParts(iso: string) {
-  const parts = Object.fromEntries(bakuClock.formatToParts(new Date(iso)).map((part) => [part.type, part.value]));
+  const parts = Object.fromEntries(bakuClock.formatToParts(parseUtc(iso)).map((part) => [part.type, part.value]));
   return { year: parts.year, month: months[Number(parts.month) - 1], day: Number(parts.day), hour: parts.hour, minute: parts.minute };
 }
 

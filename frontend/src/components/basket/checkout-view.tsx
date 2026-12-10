@@ -225,21 +225,21 @@ export function CheckoutView() {
 
         <fieldset className="checkout-card">
           <legend className="checkout-card__title">Çatdırılma ünvanı</legend>
-          <div className="address-options">
+          <div className="option-cards">
             {addresses.map((entry) => (
-              <label key={entry.id} className="address-option">
+              <label key={entry.id} className="option-card">
                 <input type="radio" name="address" value={entry.id} checked={choice === entry.id} onChange={() => setChoice(entry.id)} />
-                <span className="address-option__body">
-                  <span className="address-option__label"><PinIcon /> {entry.label}</span>
+                <span className="option-card__body">
+                  <span className="option-card__label"><PinIcon /> {entry.label}</span>
                   <span>{entry.address}</span>
-                  {entry.metro && <span className="address-option__meta">Metro: {entry.metro}</span>}
+                  {entry.metro && <span className="option-card__meta">Metro: {entry.metro}</span>}
                 </span>
               </label>
             ))}
-            <label className="address-option address-option--new">
+            <label className="option-card option-card--new">
               <input type="radio" name="address" value="new" checked={choice === "new"} onChange={() => setChoice("new")} />
-              <span className="address-option__body">
-                <span className="address-option__label"><PlusIcon /> {addresses.length ? "Başqa ünvan" : "Ünvanı yaz"}</span>
+              <span className="option-card__body">
+                <span className="option-card__label"><PlusIcon /> {addresses.length ? "Başqa ünvan" : "Ünvanı yaz"}</span>
               </span>
             </label>
           </div>
@@ -264,10 +264,10 @@ export function CheckoutView() {
 
         <fieldset className="checkout-card">
           <legend className="checkout-card__title">Ödəniş</legend>
-          <label className="address-option">
+          <label className="option-card">
             <input type="radio" name="payment" value="cash" checked readOnly />
-            <span className="address-option__body">
-              <span className="address-option__label">Nağd ödəniş</span>
+            <span className="option-card__body">
+              <span className="option-card__label">Nağd ödəniş</span>
               <span>Məhsulu təhvil alanda kuryerə nağd ödəyirsən. Kart məlumatı soruşmuruq.</span>
             </span>
           </label>

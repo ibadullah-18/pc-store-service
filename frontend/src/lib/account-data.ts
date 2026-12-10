@@ -71,6 +71,19 @@ export type RepairSummary = {
   updatedUtc: string;
 };
 
+export type RepairMessage = { role: "user" | "assistant"; text: string; createdUtc: string };
+
+export type RepairDetail = RepairSummary & {
+  deviceId: string | null;
+  problem: string;
+  device: DeviceDetails;
+  messages: RepairMessage[];
+  handedOffUtc: string | null;
+};
+
+/** The backend keeps at most this many chat messages (questions and answers) per request. */
+export const REPAIR_CHAT_LIMIT = 20;
+
 /** Tone drives the status pill colour: live work, finished, stopped. */
 export type Tone = "wait" | "live" | "done" | "stop";
 
@@ -89,12 +102,12 @@ export const paymentStatus: Record<PaymentStatus, string> = {
   "not-required": "Ödəniş tələb olunmur",
 };
 
-export const repairStatus: Record<RepairStatus, { label: string; tone: Tone }> = {
-  submitted: { label: "Göndərildi", tone: "wait" },
-  "in-review": { label: "Baxılır", tone: "live" },
-  "in-progress": { label: "Təmirdədir", tone: "live" },
-  resolved: { label: "Hazırdır", tone: "done" },
-  cancelled: { label: "Ləğv edildi", tone: "stop" },
+export const repairStatus: Record<RepairStatus, { label: string; tone: Tone; hint: string }> = {
+  submitted: { label: "Göndərildi", tone: "wait", hint: "Müraciəti aldıq. Köməkçi ilə problemi dəqiqləşdirə və ya birbaşa ustaya yönləndirə bilərsən." },
+  "in-review": { label: "Baxılır", tone: "live", hint: "Usta müraciətə baxır. Tezliklə səninlə əlaqə saxlayacaq." },
+  "in-progress": { label: "Təmirdədir", tone: "live", hint: "Cihaz təmirdədir. Hazır olanda xəbər verəcəyik." },
+  resolved: { label: "Hazırdır", tone: "done", hint: "Təmir başa çatdı. Təhvil vaxtını razılaşdırmaq üçün səninlə əlaqə saxlayacağıq." },
+  cancelled: { label: "Ləğv edildi", tone: "stop", hint: "Bu müraciət ləğv edilib." },
 };
 
 /** Orders still moving towards the customer. */

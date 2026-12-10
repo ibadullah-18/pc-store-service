@@ -28,7 +28,7 @@ export function AccountOverview() {
 
   const tiles = [
     { href: "/hesab/sifarisler", label: "Yolda olan sifariş", value: count(orders, (order) => isActiveOrder(order.status)) },
-    { href: "/hesab/sifarisler", label: "Açıq servis müraciəti", value: count(repairs, (repair) => repair.status !== "resolved" && repair.status !== "cancelled") },
+    { href: "/hesab/servis", label: "Açıq servis müraciəti", value: count(repairs, (repair) => repair.status !== "resolved" && repair.status !== "cancelled") },
     { href: "/hesab/komputerler", label: "Saxlanmış kompüter", value: count(devices) },
     { href: "/hesab/unvanlar", label: "Çatdırılma ünvanı", value: count(addresses) },
   ];
@@ -82,22 +82,28 @@ export function AccountOverview() {
       <section className="acct-card" aria-labelledby="repairs">
         <div className="acct-card__head">
           <h2 id="repairs" className="acct-card__title">Servis müraciətləri</h2>
+          {repairs.kind === "ready" && repairs.data.length > 0 && (
+            <Link href="/hesab/servis" className="text-link">Hamısı</Link>
+          )}
         </div>
         {repairs.kind === "loading" && <ListSkeleton rows={1} height={64} />}
         {repairs.kind === "error" && <LoadError message={repairs.message} onRetry={reloadRepairs} />}
         {repairs.kind === "ready" && (repairs.data.length === 0 ? (
           <div className="acct-empty">
-            <p>Servis müraciətin yoxdur. Kompüterini <Link href="/hesab/komputerler" className="text-link">Kompüterlərim</Link> bölməsində saxla, müraciət edəndə məlumatı yenidən yazmayacaqsan.</p>
+            <p>Servis müraciətin yoxdur. Kompüterində problem varsa, <Link href="/servis/yeni" className="text-link">təmirə müraciət et</Link>. Kompüterini <Link href="/hesab/komputerler" className="text-link">Kompüterlərim</Link> bölməsində saxlasan, məlumatı yenidən yazmayacaqsan.</p>
           </div>
         ) : (
           <ul className="acct-rows">
-            {repairs.data.map((repair) => (
-              <li key={repair.id} className="acct-row acct-row--static">
-                <span className="acct-row__main">
-                  <strong>Müraciət #{orderNumber(repair.id)}</strong>
-                  <span>{formatBakuDate(repair.createdUtc)} göndərilib</span>
-                </span>
-                <StatusPill tone={repairStatus[repair.status].tone}>{repairStatus[repair.status].label}</StatusPill>
+            {repairs.data.slice(0, 3).map((repair) => (
+              <li key={repair.id}>
+                <Link href={`/hesab/servis/${repair.id}`} className="acct-row">
+                  <span className="acct-row__main">
+                    <strong>Müraciət #{orderNumber(repair.id)}</strong>
+                    <span>{formatBakuDate(repair.createdUtc)} göndərilib</span>
+                  </span>
+                  <StatusPill tone={repairStatus[repair.status].tone}>{repairStatus[repair.status].label}</StatusPill>
+                  <ChevronIcon className="acct-row__chevron" />
+                </Link>
               </li>
             ))}
           </ul>

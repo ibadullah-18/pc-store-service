@@ -79,7 +79,6 @@
 ul.acct-card.acct-rows { padding: 6px 20px; gap: 0; }
 .acct-rows > li + li { border-top: 1px solid var(--line); }
 .acct-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto 18px; align-items: center; gap: 16px; padding: 14px 0; }
-.acct-row--static { grid-template-columns: minmax(0, 1fr) auto; }
 .acct-row__main { display: grid; gap: 2px; min-width: 0; }
 .acct-row__main strong { font-size: .95rem; }
 .acct-row__main span { color: var(--muted); font-size: .84rem; }
@@ -179,25 +178,25 @@ a.acct-row:hover .acct-row__chevron { transform: translateX(3px); color: var(--i
 .acct-form__actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .acct .acct-cancel { color: var(--ink); border-color: var(--line-strong); }
 
-:is(.acct, .basket-page) .field__label { color: var(--ink); }
-:is(.acct, .basket-page) .field__hint { color: var(--muted); }
-:is(.acct, .basket-page) .field__error { color: var(--danger); }
-:is(.acct, .basket-page) .field__control input, :is(.acct, .basket-page) .field__control textarea {
+:is(.acct, .basket-page, .servis-page) .field__label { color: var(--ink); }
+:is(.acct, .basket-page, .servis-page) .field__hint { color: var(--muted); }
+:is(.acct, .basket-page, .servis-page) .field__error { color: var(--danger); }
+:is(.acct, .basket-page, .servis-page) .field__control input, :is(.acct, .basket-page, .servis-page) .field__control textarea {
   width: 100%; border-radius: 11px; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); font-size: .94rem;
   transition: border-color .2s, box-shadow .2s;
 }
-:is(.acct, .basket-page) .field__control textarea { display: block; padding: 11px 14px; resize: vertical; min-height: 64px; line-height: 1.5; }
-:is(.acct, .basket-page) .field__control input::placeholder, :is(.acct, .basket-page) .field__control textarea::placeholder { color: #9aa3ba; }
-:is(.acct, .basket-page) .field__control input:hover, :is(.acct, .basket-page) .field__control textarea:hover { border-color: var(--steel); }
-:is(.acct, .basket-page) .field__control input:focus, :is(.acct, .basket-page) .field__control textarea:focus {
+:is(.acct, .basket-page, .servis-page) .field__control textarea { display: block; padding: 11px 14px; resize: vertical; min-height: 64px; line-height: 1.5; }
+:is(.acct, .basket-page, .servis-page) .field__control input::placeholder, :is(.acct, .basket-page, .servis-page) .field__control textarea::placeholder { color: #9aa3ba; }
+:is(.acct, .basket-page, .servis-page) .field__control input:hover, :is(.acct, .basket-page, .servis-page) .field__control textarea:hover { border-color: var(--steel); }
+:is(.acct, .basket-page, .servis-page) .field__control input:focus, :is(.acct, .basket-page, .servis-page) .field__control textarea:focus {
   outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px rgb(74 108 240 / .18); background: var(--card);
 }
-:is(.acct, .basket-page) .field__control input:-webkit-autofill { -webkit-text-fill-color: var(--ink); box-shadow: 0 0 0 40px var(--card) inset; caret-color: var(--ink); }
-:is(.acct, .basket-page) .field[data-invalid] input, :is(.acct, .basket-page) .field[data-invalid] textarea { border-color: var(--danger); }
-.acct .choice__option span { border-color: var(--line-strong); background: var(--card); color: var(--steel); }
-.acct .choice__option input:checked + span { border-color: var(--focus); background: #eef2ff; color: var(--ink); }
-.acct .choice { max-width: 360px; }
-.acct .choice legend { margin-bottom: 6px; }
+:is(.acct, .basket-page, .servis-page) .field__control input:-webkit-autofill { -webkit-text-fill-color: var(--ink); box-shadow: 0 0 0 40px var(--card) inset; caret-color: var(--ink); }
+:is(.acct, .basket-page, .servis-page) .field[data-invalid] input, :is(.acct, .basket-page, .servis-page) .field[data-invalid] textarea { border-color: var(--danger); }
+:is(.acct, .servis-page) .choice__option span { border-color: var(--line-strong); background: var(--card); color: var(--steel); }
+:is(.acct, .servis-page) .choice__option input:checked + span { border-color: var(--focus); background: #eef2ff; color: var(--ink); }
+:is(.acct, .servis-page) .choice { max-width: 360px; }
+:is(.acct, .servis-page) .choice legend { margin-bottom: 6px; }
 
 @media (max-width: 960px) {
   .acct-split { grid-template-columns: minmax(0, 1fr); }

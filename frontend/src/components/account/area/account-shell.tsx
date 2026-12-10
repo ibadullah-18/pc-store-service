@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Suspense, createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { ACCOUNT_EVENT, type AccountProfile } from "@/lib/account";
 import { ApiRequestError, apiFetch } from "@/lib/api/client";
-import { GridIcon, LaptopIcon, LogoutIcon, PinIcon, ReceiptIcon } from "../../icons";
+import { GridIcon, LaptopIcon, LogoutIcon, PinIcon, ReceiptIcon, WrenchIcon } from "../../icons";
 
 const ProfileContext = createContext<AccountProfile | null>(null);
 
@@ -19,6 +19,7 @@ const sections = [
   { href: "/hesab/sifarisler", label: "Sifarişlər", icon: ReceiptIcon },
   { href: "/hesab/unvanlar", label: "Ünvanlar", icon: PinIcon },
   { href: "/hesab/komputerler", label: "Kompüterlərim", icon: LaptopIcon },
+  { href: "/hesab/servis", label: "Servis", icon: WrenchIcon },
 ];
 
 type State = { kind: "loading" } | { kind: "ready"; profile: AccountProfile } | { kind: "error" };
