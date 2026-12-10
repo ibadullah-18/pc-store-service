@@ -37,14 +37,14 @@ export default function BuilderScene(props: BuilderSceneProps) {
       gl={{ antialias: quality === "high", powerPreference: "high-performance" }}
       onCreated={({ gl }) => { gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.05; }}
     >
-      <color attach="background" args={["#0a1124"]} />
-      <fog attach="fog" args={["#0a1124", 24, 44]} />
+      <color attach="background" args={["#0f1320"]} />
+      <fog attach="fog" args={["#0f1320", 24, 44]} />
       <Build {...props} />
       <ContactShadows position={[0, -2.42, 0]} opacity={0.55} scale={16} blur={2.6} far={3} resolution={512} color="#000412" />
       <Environment resolution={256} frames={1}>
         <Lightformer form="rect" intensity={2.2} position={[-4, 5, 6]} scale={[6, 4, 1]} color="#dfe8ff" />
-        <Lightformer form="rect" intensity={1.4} position={[6, 2, -4]} scale={[4, 6, 1]} color="#4fe3f0" />
-        <Lightformer form="ring" intensity={1.2} position={[0, 6, 2]} scale={3} color="#ffd23f" />
+        <Lightformer form="rect" intensity={1.4} position={[6, 2, -4]} scale={[4, 6, 1]} color="#5ee6d0" />
+        <Lightformer form="ring" intensity={1.2} position={[0, 6, 2]} scale={3} color="#6c8cff" />
       </Environment>
       {quality === "high" && (
         <EffectComposer multisampling={0}>
@@ -118,7 +118,7 @@ function Build({ selection, focus, exploded, powered, compact, reducedMotion }: 
 function GhostBoard({ layout }: { layout: Layout }) {
   const { board } = layout;
   const geometry = useMemo(() => new THREE.EdgesGeometry(new THREE.PlaneGeometry(board.width, board.height)), [board.width, board.height]);
-  const material = useMemo(() => new THREE.LineDashedMaterial({ color: "#ffd23f", dashSize: 0.12, gapSize: 0.1, transparent: true, opacity: 0.5 }), []);
+  const material = useMemo(() => new THREE.LineDashedMaterial({ color: "#6c8cff", dashSize: 0.12, gapSize: 0.1, transparent: true, opacity: 0.5 }), []);
   return (
     <lineSegments ref={(node) => { node?.computeLineDistances(); }} geometry={geometry} material={material}
       position={[board.rearX - board.width / 2, board.topY - board.height / 2, board.z]} />
@@ -133,10 +133,10 @@ function Lights({ powered, layout }: { powered: boolean; layout: Layout }) {
   return (
     <>
       <ambientLight intensity={0.35} />
-      <hemisphereLight args={["#c9d7ff", "#0a1124", 0.5]} />
+      <hemisphereLight args={["#c9d7ff", "#0f1320", 0.5]} />
       <directionalLight position={[-6, 9, 8]} intensity={1.6} castShadow shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-6} shadow-camera-right={6} shadow-camera-top={6} shadow-camera-bottom={-6} />
-      <directionalLight position={[7, 3, -6]} intensity={1.1} color="#4fe3f0" />
+      <directionalLight position={[7, 3, -6]} intensity={1.1} color="#5ee6d0" />
       <pointLight ref={interior} position={[0, 0.6, layout.trayZ + 1.3]} intensity={1.2} distance={7} color="#7fe9f4" />
     </>
   );

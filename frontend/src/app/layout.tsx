@@ -1,22 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Anybody, Onest } from "next/font/google";
+import { Manrope, Unbounded } from "next/font/google";
 import { Suspense, type ReactNode } from "react";
 import { SiteFooter } from "@/components/footer/site-footer";
 import { SiteNav, SiteNavLive } from "@/components/nav/site-nav";
 import "./globals.css";
 
-// Anybody's width axis (50–150) carries the brand: ultra-wide headlines,
-// condensed overlay-style numbers. Onest keeps body copy calm and legible.
-const anybody = Anybody({
+// Unbounded's wide, rounded geometry carries headlines; Manrope keeps body
+// copy, prices and counters compact and legible.
+const unbounded = Unbounded({
   subsets: ["latin", "latin-ext"],
-  axes: ["wdth"],
-  variable: "--font-anybody",
+  variable: "--font-unbounded",
   display: "swap",
 });
 
-const onest = Onest({
+const manrope = Manrope({
   subsets: ["latin", "latin-ext"],
-  variable: "--font-onest",
+  variable: "--font-manrope",
   display: "swap",
 });
 
@@ -26,11 +25,11 @@ export const metadata: Metadata = {
   applicationName: "FPS Store",
 };
 
-export const viewport: Viewport = { themeColor: "#0a1124" };
+export const viewport: Viewport = { themeColor: "#0f1320" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="az" className={`${anybody.variable} ${onest.variable}`}>
+    <html lang="az" className={`${unbounded.variable} ${manrope.variable}`}>
       <body>
         <Suspense fallback={<SiteNav pathname={null} />}>
           <SiteNavLive />

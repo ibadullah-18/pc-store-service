@@ -53,8 +53,8 @@ export function Psu({ part, kit, powered }: { part: PcPart; kit: Kit; powered: b
   const watts = part.specification?.powerWatts ?? 0;
   const brand = part.name.replace(/\s+\d+\s*W$/i, "").split(" ").slice(0, -1).join(" ") || part.name;
   const label = useCanvasTexture(512, 256, (ctx) => {
-    drawLabel(ctx, { background: "#11141c", color: "#f1f4fa", title: `${watts}W`, subtitle: brand.toUpperCase(), accent: "#ffd23f" });
-    ctx.fillStyle = "#ffd23f";
+    drawLabel(ctx, { background: "#11141c", color: "#f1f4fa", title: `${watts}W`, subtitle: brand.toUpperCase(), accent: "#6c8cff" });
+    ctx.fillStyle = "#6c8cff";
     ctx.font = "700 22px Arial, sans-serif";
     ctx.textAlign = "right";
     ctx.fillText("80 PLUS GOLD", 490, 36);
@@ -93,7 +93,7 @@ function TowerCooler({ part, kit, powered }: { part: PcPart; kit: Kit; powered: 
   const perStack = 46;
   const towers = useMemo(() => (/620|dual|d15|phantom/i.test(part.name) ? [-0.4, 0.4] : [0]), [part.name]);
   const top = useCanvasTexture(256, 512, (ctx) => drawLabel(ctx, {
-    background: "#0f1219", color: "#d9dfeb", title: part.name.split(" ")[0].toUpperCase(), accent: "#4fe3f0",
+    background: "#0f1219", color: "#d9dfeb", title: part.name.split(" ")[0].toUpperCase(), accent: "#5ee6d0",
   }), [part.name]);
   const topMaterial = useMemo(() => new THREE.MeshStandardMaterial({ map: top, metalness: 0.6, roughness: 0.35 }), [top]);
 

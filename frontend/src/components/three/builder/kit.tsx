@@ -29,10 +29,10 @@ export function useKit() {
         clearcoat: 1, depthWrite: false, side: THREE.DoubleSide,
       }),
       mesh: new THREE.MeshStandardMaterial({ color: "#0d111c", metalness: 0.6, roughness: 0.5, transparent: true, opacity: 0.82 }),
-      ghost: new THREE.MeshBasicMaterial({ color: "#4fe3f0", transparent: true, opacity: 0.16, wireframe: true, depthWrite: false }),
+      ghost: new THREE.MeshBasicMaterial({ color: "#5ee6d0", transparent: true, opacity: 0.16, wireframe: true, depthWrite: false }),
       warn: new THREE.MeshStandardMaterial({ color: "#ff5a4e", emissive: "#ff3b30", emissiveIntensity: 0.8, transparent: true, opacity: 0.35, depthWrite: false }),
-      rgbCyan: glow("#4fe3f0"),
-      rgbYellow: glow("#ffd23f"),
+      rgbCyan: glow("#5ee6d0"),
+      rgbYellow: glow("#6c8cff"),
       rgbWhite: glow("#e6edff"),
       ledGreen: glow("#5dff9c"),
     };

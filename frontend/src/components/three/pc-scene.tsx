@@ -27,8 +27,8 @@ export default function PcScene({ quality, running, compact, onFrameStats }: Pro
       gl={{ antialias: true, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping }}
       shadows={quality === "high" ? "percentage" : false}
     >
-      <color attach="background" args={["#0a1124"]} />
-      <fog attach="fog" args={["#0a1124", 9, 18]} />
+      <color attach="background" args={["#0f1320"]} />
+      <fog attach="fog" args={["#0f1320", 9, 18]} />
       <Backdrop />
       <Rig compact={compact} />
       <PowerLights />
@@ -36,8 +36,8 @@ export default function PcScene({ quality, running, compact, onFrameStats }: Pro
       <ContactShadows position={[0, -1.24, 0]} opacity={0.6} scale={9} blur={2.4} far={2.6} resolution={512} color="#000412" />
       <Environment resolution={256} frames={1}>
         <Lightformer form="rect" intensity={2.2} color="#c9d8ff" position={[-4, 3, 3]} scale={[4, 2, 1]} target={[0, 0, 0]} />
-        <Lightformer form="rect" intensity={1.4} color="#4fe3f0" position={[4, 1, -2]} scale={[3, 3, 1]} target={[0, 0, 0]} />
-        <Lightformer form="ring" intensity={1.2} color="#ffd23f" position={[0, 4, 4]} scale={2} target={[0, 0, 0]} />
+        <Lightformer form="rect" intensity={1.4} color="#5ee6d0" position={[4, 1, -2]} scale={[3, 3, 1]} target={[0, 0, 0]} />
+        <Lightformer form="ring" intensity={1.2} color="#6c8cff" position={[0, 4, 4]} scale={2} target={[0, 0, 0]} />
         <Lightformer form="rect" intensity={0.8} color="#ffffff" position={[0, -3, 2]} scale={[6, 1, 1]} target={[0, 0, 0]} />
       </Environment>
       <FrameMeter onFrameStats={onFrameStats} />
@@ -107,9 +107,9 @@ function PowerLights() {
     <>
       <ambientLight intensity={0.18} />
       <directionalLight ref={key} position={[-4, 5, 4]} castShadow shadow-mapSize={[1024, 1024]} />
-      <directionalLight position={[5, 2, -3]} intensity={0.9} color="#4fe3f0" />
-      <pointLight ref={interior} position={[0, 0.4, 0]} distance={3} decay={2} color="#8ff2ff" />
-      <pointLight ref={gpu} position={[0.1, -0.2, 0.7]} distance={2.2} decay={2} color="#ffd23f" />
+      <directionalLight position={[5, 2, -3]} intensity={0.9} color="#5ee6d0" />
+      <pointLight ref={interior} position={[0, 0.4, 0]} distance={3} decay={2} color="#9ff0e2" />
+      <pointLight ref={gpu} position={[0.1, -0.2, 0.7]} distance={2.2} decay={2} color="#6c8cff" />
     </>
   );
 }

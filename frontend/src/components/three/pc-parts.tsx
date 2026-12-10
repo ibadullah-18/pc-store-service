@@ -7,8 +7,8 @@ import * as THREE from "three";
 import { clamp01, partTags, powerAt, stage } from "./stage-store";
 
 export const palette = {
-  frametime: new THREE.Color("#4fe3f0"),
-  counter: new THREE.Color("#ffd23f"),
+  frametime: new THREE.Color("#5ee6d0"),
+  counter: new THREE.Color("#6c8cff"),
   white: new THREE.Color("#dfe8ff"),
 };
 
@@ -30,7 +30,7 @@ export function useMaterials() {
     }),
     // Emissive "RGB" materials. toneMapped=false lets bloom pick them up.
     glowCyan: new THREE.MeshStandardMaterial({ color: "#0a1a22", emissive: palette.frametime, emissiveIntensity: 0, toneMapped: false }),
-    glowYellow: new THREE.MeshStandardMaterial({ color: "#221c05", emissive: palette.counter, emissiveIntensity: 0, toneMapped: false }),
+    glowYellow: new THREE.MeshStandardMaterial({ color: "#0b1230", emissive: palette.counter, emissiveIntensity: 0, toneMapped: false }),
     glowWhite: new THREE.MeshStandardMaterial({ color: "#10141f", emissive: palette.white, emissiveIntensity: 0, toneMapped: false }),
   }), []);
 }

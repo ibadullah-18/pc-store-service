@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Basket } from "@/lib/api/types";
 import { categories } from "@/lib/catalog";
 import { Logo } from "../brand/logo";
-import { BasketIcon, ChevronIcon, CloseIcon, MenuIcon, SearchIcon, UserIcon } from "../icons";
+import { BasketIcon, ChevronIcon, CloseIcon, MenuIcon, SearchIcon } from "../icons";
 import { ProductVisual } from "../product-visual";
 import { SearchDialog, type SearchDialogHandle } from "./search-dialog";
 
@@ -172,11 +172,11 @@ export function SiteNav({ pathname }: { pathname: string | null }) {
             <span className="nav__search-text">Axtar</span>
             <kbd aria-hidden="true">/</kbd>
           </button>
-          <Link href="/hesab" className="nav__icon" aria-label="Hesab"><UserIcon /></Link>
           <Link href="/sebet" className="nav__icon nav__basket" aria-label={basketCount > 0 ? `Səbət, ${basketCount} məhsul` : "Səbət"}>
             <BasketIcon />
             {basketCount > 0 && <span className="nav__badge counter-type">{basketCount > 99 ? "99+" : basketCount}</span>}
           </Link>
+          <Link href="/giris" className="button button--signal nav__login">Giriş</Link>
         </div>
       </div>
 

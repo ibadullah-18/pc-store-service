@@ -38,7 +38,7 @@
 .spec-list dd { margin: 0; font-weight: 600; }
 
 .product-error { margin-top: 40px; }
-.state__title { font-size: 1.3rem; font-stretch: 100%; }
+.state__title { font-size: 1.3rem; }
 
 @media (max-width: 960px) {
   .product-layout, .product-info { grid-template-columns: 1fr; gap: 24px; }

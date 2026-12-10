@@ -21,7 +21,7 @@ export function Motherboard({ part, kit, height }: { part: PcPart; kit: Kit; hei
   const shroudLabel = useCanvasTexture(256, 512, (ctx) => {
     ctx.translate(256, 0);
     ctx.rotate(Math.PI / 2);
-    drawLabel(ctx, { background: "#1a2030", color: "#dfe6f5", title: series(name), accent: "#4fe3f0" });
+    drawLabel(ctx, { background: "#1a2030", color: "#dfe6f5", title: series(name), accent: "#5ee6d0" });
   }, [name]);
   const chipLabel = useCanvasTexture(256, 160, (ctx) => drawLabel(ctx, {
     background: "#1d2333", color: "#c7cfdf", title: name.split(" ")[0].toUpperCase(), subtitle: series(name),
@@ -144,7 +144,7 @@ export function MemoryKit({ part, kit, powered }: { part: PcPart; kit: Kit; powe
   const brand = part.name.split(" ")[0].replace(".", "").toUpperCase();
   const spreader = useCanvasTexture(512, 160, (ctx) => drawLabel(ctx, {
     background: rgb ? "#1c1f29" : "#121622", color: "#d8deea", title: brand, subtitle: `${capacityGb(part.name) ?? ""} GB ${part.specification?.memoryStandard ?? ""}`,
-    accent: rgb ? "#4fe3f0" : "#ffd23f", align: "left",
+    accent: rgb ? "#5ee6d0" : "#6c8cff", align: "left",
   }), [brand, rgb]);
   const spreaderMaterial = useMemo(() => new THREE.MeshStandardMaterial({ map: spreader, metalness: 0.7, roughness: 0.32 }), [spreader]);
 

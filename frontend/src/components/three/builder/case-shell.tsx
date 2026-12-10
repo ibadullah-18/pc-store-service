@@ -32,7 +32,7 @@ export function CaseShell({ part, kit, layout, powered, reducedMotion }: {
     return new THREE.MeshStandardMaterial({ map: perforated, metalness: 0.5, roughness: 0.55 });
   }, [perforated]);
   const shroudLabel = useCanvasTexture(512, 128, (ctx) => drawLabel(ctx, {
-    background: "#141a2a", color: "#8c9ac2", title: part.name.split(" ").slice(0, 2).join(" ").toUpperCase(), align: "left",
+    background: "#141a2a", color: "#a9b2cc", title: part.name.split(" ").slice(0, 2).join(" ").toUpperCase(), align: "left",
   }), [part.name]);
   const shroudMaterial = useMemo(() => new THREE.MeshStandardMaterial({ map: shroudLabel, metalness: 0.6, roughness: 0.4 }), [shroudLabel]);
 
@@ -100,7 +100,7 @@ export function CaseShell({ part, kit, layout, powered, reducedMotion }: {
 /** Wire outline shown before a case is chosen. */
 export function GhostCase({ layout }: { layout: Layout }) {
   const edges = useMemo(() => new THREE.EdgesGeometry(new THREE.BoxGeometry(layout.depth, layout.height, layout.width)), [layout]);
-  const material = useMemo(() => new THREE.LineDashedMaterial({ color: "#4fe3f0", dashSize: 0.18, gapSize: 0.12, transparent: true, opacity: 0.55 }), []);
+  const material = useMemo(() => new THREE.LineDashedMaterial({ color: "#5ee6d0", dashSize: 0.18, gapSize: 0.12, transparent: true, opacity: 0.55 }), []);
   useFrame(({ clock }) => { material.opacity = 0.35 + Math.sin(clock.elapsedTime * 2) * 0.15; });
   // Dashes need per-vertex distances, computed once per geometry.
   return <lineSegments ref={(node) => { node?.computeLineDistances(); }} geometry={edges} material={material} />;

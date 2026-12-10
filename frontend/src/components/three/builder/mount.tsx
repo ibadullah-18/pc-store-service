@@ -54,7 +54,7 @@ function Animated({ mode, entry, explode, pulseRadius = 0.5, pulseAt = [0, 0, 0.
   const time = useRef(builderStage.reducedMotion ? 10 : 0);
   const finished = useRef(false);
   const pulseMaterial = useMemo(() => new THREE.MeshBasicMaterial({
-    color: "#4fe3f0", transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+    color: "#5ee6d0", transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
   }), []);
 
   useFrame((_, delta) => {

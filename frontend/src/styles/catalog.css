@@ -36,7 +36,7 @@
 .button.filter-trigger { display: none; min-height: 42px; color: var(--ink); }
 
 .filter-panel { display: grid; gap: 22px; }
-.filter-group__title { font-size: .95rem; font-stretch: 105%; letter-spacing: 0; margin-bottom: 8px; }
+.filter-group__title { font-size: .95rem; letter-spacing: 0; margin-bottom: 8px; }
 .filter-group__options { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
 .filter-option { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 4px 8px; border-radius: var(--radius-s); color: var(--steel); }
 .filter-option:hover { background: #e3e8f0; color: var(--ink); }
