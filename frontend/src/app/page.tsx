@@ -1,73 +1,131 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ProductGrid, type Product } from "./product-grid";
+import { BannerStage } from "@/components/banner-stage";
+import { BuildTeaser } from "@/components/build-teaser";
+import { ProductCard, ProductGridSkeleton } from "@/components/product-card";
+import { ProductVisual } from "@/components/product-visual";
+import { listBanners, listBrands, listProducts } from "@/lib/api/server";
+import { categories, type ProductKind } from "@/lib/catalog";
 
-async function loadProducts(): Promise<Product[] | null> {
-  try {
-    const api = process.env.STORE_API_URL ?? "http://127.0.0.1:51994";
-    const response = await fetch(new URL("/api/catalog/products?pageSize=24", api), {
-      cache: "no-store",
-      signal: AbortSignal.timeout(3500),
-    });
-    if (!response.ok) throw new Error("Catalog unavailable");
-
-    const { items }: { items: Product[] } = await response.json();
-    return items;
-  } catch {
-    return null;
-  }
-}
-
-async function Catalog() {
-  const products = await loadProducts();
-  return products
-    ? <ProductGrid products={products} />
-    : <p className="notice">Kataloq hazırda əlçatan deyil. Bir az sonra yenidən baxın.</p>;
-}
+const categoryArt: Record<string, ProductKind> = { computer: "desktop", component: "gpu", accessory: "keyboard" };
 
 export default function Home() {
   return (
     <>
-      <header className="site-header">
-        <div className="shell header-content">
-          <Link className="wordmark" href="/" aria-label="KomputerServis, ana səhifə">
-            <span className="brand-mark" aria-hidden="true">K</span>
-            Komputer<span>Servis</span>
-          </Link>
-          <nav aria-label="Əsas naviqasiya">
-            <a href="#kataloq">Məhsullar</a>
-            <a href="#servis">Servis</a>
-          </nav>
+      <Suspense fallback={<HeroFallback />}>
+        <HomeHero />
+      </Suspense>
+
+      <section className="shell home-section" aria-labelledby="categories-title">
+        <h2 id="categories-title" className="visually-hidden">Kateqoriyalar</h2>
+        <ul className="category-tiles">
+          {categories.map((category) => (
+            <li key={category.id}>
+              <Link href={`/mehsullar?kateqoriya=${category.id}`} className="category-tile">
+                <span className="category-tile__text">
+                  <span className="category-tile__name">{category.label}</span>
+                  <span className="category-tile__blurb">{category.blurb}</span>
+                </span>
+                <ProductVisual kind={categoryArt[category.id]} className="category-tile__art" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="shell home-section" aria-labelledby="shelf-title">
+        <div className="section-head">
+          <h2 id="shelf-title">Kataloqdan</h2>
+          <Link href="/mehsullar" className="text-link">Bütün məhsullar</Link>
         </div>
-      </header>
+        <Suspense fallback={<ProductGridSkeleton count={8} />}>
+          <ProductShelf />
+        </Suspense>
+      </section>
 
-      <main className="shell main-content">
-        <section className="hero" aria-labelledby="home-title">
-          <div className="hero-art">
-            <Image src="/home-hero.webp" alt="Qara korpuslu masaüstü kompüter" fill preload sizes="(max-width: 700px) 100vw, 55vw" />
-          </div>
-          <div className="hero-copy">
-            <h1 id="home-title">Kompüterlər və ehtiyat hissələri<span>.</span></h1>
-            <p>Hazır kompüter, yeni aksesuar və təmir xidməti.</p>
-            <a className="primary-link" href="#kataloq">Məhsullara bax <span aria-hidden="true">↗</span></a>
-          </div>
-        </section>
+      <div className="shell home-section">
+        <BuildTeaser />
+      </div>
 
-        <section id="kataloq" className="catalog" aria-labelledby="catalog-title">
-          <h2 id="catalog-title">Məhsullar</h2>
-          <Suspense fallback={<p className="notice" aria-live="polite">Məhsullar yüklənir…</p>}>
-            <Catalog />
-          </Suspense>
-        </section>
-
-        <section id="servis" className="service" aria-labelledby="service-title">
+      <section className="shell home-section service-panel" aria-labelledby="service-title">
+        <div className="service-panel__copy">
           <h2 id="service-title">Kompüter təmiri</h2>
-          <p>Noutbuk və masaüstü kompüterlərin diaqnostikası, təmiri və hissələrinin dəyişdirilməsi.</p>
-        </section>
-      </main>
-
-      <footer className="site-footer"><div className="shell">KomputerServis</div></footer>
+          <p className="lede">
+            Noutbuk və masaüstü kompüterlərin diaqnostikası, təmiri və hissə dəyişimi. Müraciəti saytdan aç,
+            gedişatı hesabında izlə.
+          </p>
+          <div className="service-panel__actions">
+            <Link href="/servis/yeni" className="button button--navy">Təmirə müraciət et</Link>
+            <Link href="/servis" className="text-link">Servis necə işləyir</Link>
+          </div>
+        </div>
+        <ol className="service-steps">
+          <li><strong>Cihazını seç</strong><span>Hesabında saxladığın kompüteri seç və ya məlumatını yaz.</span></li>
+          <li><strong>Problemi təsvir et</strong><span>Köməkçi ilkin sualları verir, istəsən dərhal ustaya ötürülür.</span></li>
+          <li><strong>Diaqnostika</strong><span>Usta cihazı yoxlayır, qiyməti və müddəti bildirir.</span></li>
+          <li><strong>Təmir və təhvil</strong><span>Status hesabında yenilənir, ödəniş təhvildə nağd.</span></li>
+        </ol>
+      </section>
     </>
+  );
+}
+
+async function HomeHero() {
+  const banners = await listBanners();
+  if (banners.ok && banners.data.length > 0) {
+    return <div className="shell home-hero-wrap"><BannerStage banners={banners.data} /></div>;
+  }
+  return <HeroFallback />;
+}
+
+/** Brand hero shown while banners load and whenever no campaign is active. */
+function HeroFallback() {
+  return (
+    <div className="shell home-hero-wrap">
+      <section className="hero" aria-labelledby="hero-title">
+        <div className="hero__copy">
+          <h1 id="hero-title" className="hero__title">Kompüter al, yığ, təmir etdir.</h1>
+          <p className="hero__text">
+            Hazır kompüterlər, ehtiyat hissələri və aksesuarlar. Qiymət və stok birbaşa anbardan, ödəniş təhvildə nağd.
+          </p>
+          <div className="hero__actions">
+            <Link href="/mehsullar" className="button button--signal">Məhsullara bax</Link>
+            <Link href="/pc-yig" className="button button--ghost">PC yığ</Link>
+          </div>
+        </div>
+        <div className="hero__art">
+          <Image src="/home-hero.webp" alt="Qara korpuslu masaüstü kompüter" fill preload sizes="(max-width: 760px) 100vw, 50vw" />
+        </div>
+      </section>
+    </div>
+  );
+}
+
+async function ProductShelf() {
+  const [products, brands] = await Promise.all([listProducts({ pageSize: 8 }), listBrands()]);
+  if (!products.ok) {
+    return (
+      <div className="state state--error" role="alert">
+        <h3>Kataloq hazırda yüklənmədi</h3>
+        <p>Server cavab vermədi. Səhifəni bir az sonra yeniləyin.</p>
+      </div>
+    );
+  }
+  if (products.data.items.length === 0) {
+    return (
+      <div className="state">
+        <h3>Kataloq hələ boşdur</h3>
+        <p>Məhsullar dərc olunanda burada görünəcək. Bu arada təmir xidmətinə müraciət edə bilərsiniz.</p>
+      </div>
+    );
+  }
+  const names = new Map(brands.ok ? brands.data.map((brand) => [brand.slug, brand.name]) : []);
+  return (
+    <div className="product-grid">
+      {products.data.items.map((product) => (
+        <ProductCard key={product.id} product={product} brandName={product.brand ? names.get(product.brand) : undefined} />
+      ))}
+    </div>
   );
 }
