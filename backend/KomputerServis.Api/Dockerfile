@@ -5,7 +5,7 @@ RUN dotnet restore KomputerServis.Api.csproj
 COPY . ./
 RUN dotnet publish KomputerServis.Api.csproj --no-restore -c Release -o /publish /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16-noble AS runtime
 WORKDIR /app
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends curl \
