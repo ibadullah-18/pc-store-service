@@ -15,7 +15,8 @@ public sealed class DatabaseBackupTests
         {
             await using var source = Open(Path.Combine(directory.FullName, "source.db"));
             await source.Database.MigrateAsync();
-            Assert.Equal(4, await DemoCatalog.SeedAsync(source));
+            // Four storefront products plus the 26 PC builder parts.
+            Assert.Equal(30, await DemoCatalog.SeedAsync(source));
 
             var archive = Path.Combine(directory.FullName, "archive.db");
             DatabaseBackup.Create(source, archive);
@@ -26,7 +27,7 @@ public sealed class DatabaseBackupTests
             File.Copy(archive, recoveredPath);
             await using var recovered = Open(recoveredPath);
             Assert.Empty(await recovered.Database.GetPendingMigrationsAsync());
-            Assert.Equal(4, await recovered.Products.CountAsync());
+            Assert.Equal(30, await recovered.Products.CountAsync());
             Assert.Equal(159900, await recovered.Products.Where(item => item.Sku == "DEMO-KS-01")
                 .Select(item => item.PriceMinor).SingleAsync());
         }

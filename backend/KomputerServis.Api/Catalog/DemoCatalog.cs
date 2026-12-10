@@ -27,6 +27,7 @@ internal static class DemoCatalog
                 """);
         }
 
+        inserted += await DemoPcParts.SeedAsync(database);
         await transaction.CommitAsync();
         return inserted;
     }
