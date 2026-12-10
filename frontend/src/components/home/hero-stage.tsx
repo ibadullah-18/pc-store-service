@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import type { SceneQuality } from "../three/pc-scene";
-import { clamp01, stage } from "../three/stage-store";
+import { clamp01, partTags, stage } from "../three/stage-store";
 
 const PcScene = dynamic(() => import("../three/pc-scene"), { ssr: false, loading: () => null });
 
@@ -98,6 +98,23 @@ export function HeroStage() {
           {failed && <div className="stage__fallback" />}
         </div>
         <div className="stage__shade" aria-hidden="true" />
+        {scene && !failed && (
+          <div className="stage__tags" aria-hidden="true">
+            {parts.map((part) => (
+              <span
+                key={part}
+                className="part-tag"
+                ref={(node) => {
+                  if (!node) return;
+                  partTags.set(part, node);
+                  return () => { partTags.delete(part); };
+                }}
+              >
+                {part}
+              </span>
+            ))}
+          </div>
+        )}
 
         {!failed && (
           <div className="osd" aria-hidden="true">

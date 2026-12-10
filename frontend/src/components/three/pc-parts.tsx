@@ -1,11 +1,10 @@
 "use client";
 /* eslint-disable react-hooks/immutability -- three.js materials and groups are mutable by design; they change inside the frame loop, never during render. */
 
-import { Html } from "@react-three/drei";
 import { useFrame, type ThreeElements } from "@react-three/fiber";
 import { useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
-import { clamp01, powerAt, stage } from "./stage-store";
+import { clamp01, partTags, powerAt, stage } from "./stage-store";
 
 export const palette = {
   frametime: new THREE.Color("#4fe3f0"),
@@ -101,34 +100,35 @@ type PartProps = {
   children: ReactNode;
 };
 
-/** Moves a group of meshes along its explode vector and shows its label. */
+/** Moves a group of meshes along its explode vector and places its label. */
 export function Part({ offset, label, labelPosition = [0, 0, 0], fadeMaterial, fadeFrom = 0.1, children }: PartProps) {
   const group = useRef<THREE.Group>(null);
-  const tag = useRef<HTMLDivElement>(null);
   const baseOpacity = useRef(fadeMaterial?.opacity ?? 1);
+  const anchor = useMemo(() => new THREE.Vector3(), []);
 
-  useFrame(() => {
+  useFrame(({ camera, size }) => {
     const amount = stage.explode;
-    group.current?.position.set(offset[0] * amount, offset[1] * amount, offset[2] * amount);
+    const node = group.current;
+    if (!node) return;
+    node.position.set(offset[0] * amount, offset[1] * amount, offset[2] * amount);
     if (fadeMaterial) {
       fadeMaterial.opacity = baseOpacity.current * (1 - clamp01((amount - fadeFrom) / 0.35));
       fadeMaterial.visible = fadeMaterial.opacity > 0.01;
     }
-    if (tag.current) {
-      const shown = clamp01((amount - 0.6) / 0.3);
-      tag.current.style.opacity = String(shown);
-      tag.current.style.transform = `translate3d(0, ${(1 - shown) * 10}px, 0)`;
-    }
+
+    const tag = label ? partTags.get(label) : undefined;
+    if (!tag) return;
+    const shown = clamp01((amount - 0.6) / 0.3);
+    tag.style.opacity = String(shown);
+    if (shown === 0) return;
+    // Project the anchor to canvas pixels; the camera's view offset is part of the projection.
+    node.updateMatrixWorld();
+    anchor.set(labelPosition[0], labelPosition[1], labelPosition[2]);
+    node.localToWorld(anchor).project(camera);
+    const x = (anchor.x * 0.5 + 0.5) * size.width;
+    const y = (-anchor.y * 0.5 + 0.5) * size.height + (1 - shown) * 10;
+    tag.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
   });
 
-  return (
-    <group ref={group}>
-      {children}
-      {label && (
-        <Html position={labelPosition} center zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
-          <div ref={tag} className="part-tag" style={{ opacity: 0 }}>{label}</div>
-        </Html>
-      )}
-    </group>
-  );
+  return <group ref={group}>{children}</group>;
 }

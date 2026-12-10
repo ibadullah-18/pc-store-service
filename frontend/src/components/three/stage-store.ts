@@ -33,3 +33,10 @@ export function powerAt(delay: number) {
   const t = clamp01((stage.boot - delay) / 0.9);
   return 1 - Math.pow(1 - t, 3);
 }
+
+/**
+ * DOM label elements by part name. The hero renders them as plain HTML over
+ * the canvas; each part projects its anchor point and moves its label every
+ * frame. Cheaper than a React root per label and safe under Strict Mode.
+ */
+export const partTags = new Map<string, HTMLElement>();

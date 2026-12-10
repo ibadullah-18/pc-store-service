@@ -68,7 +68,9 @@
 .stage:not([data-phase="intro"]) .stage__hint { opacity: 0; }
 
 /* Labels attached to parts in the 3D scene */
+.stage__tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .part-tag {
+  position: absolute; left: 0; top: 0; opacity: 0;
   display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px 6px 9px; border-radius: 999px; white-space: nowrap;
   background: rgb(10 17 36 / .78); border: 1px solid rgb(79 227 240 / .35); backdrop-filter: blur(6px);
   color: var(--glass); font: 600 .82rem var(--font-body); will-change: opacity, transform;
