@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ACCOUNT_EVENT, type AccountProfile } from "@/lib/account";
+import { ACCOUNT_EVENT, isAuthPath, type AccountProfile } from "@/lib/account";
 import { apiFetch } from "@/lib/api/client";
 import { LogoutIcon } from "../icons";
 
@@ -61,7 +61,7 @@ export function AccountMenu({ pathname }: { pathname: string | null }) {
   }
 
   if (!account) {
-    const next = pathname && pathname !== "/" && !pathname.startsWith("/giris") ? `?next=${encodeURIComponent(pathname)}` : "";
+    const next = pathname && pathname !== "/" && !isAuthPath(pathname) ? `?next=${encodeURIComponent(pathname)}` : "";
     return <Link href={`/giris${next}`} className="button button--signal nav__login">Giriş</Link>;
   }
 

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { AuthAside } from "@/components/account/auth-aside";
+import { AuthPage } from "@/components/account/auth-page";
 import { LoginForm } from "@/components/account/login-form";
 
 export const metadata: Metadata = {
@@ -11,13 +11,10 @@ export const metadata: Metadata = {
 
 export default function LoginPage() {
   return (
-    <div className="auth-page">
-      <div className="shell auth-page__grid">
-        <Suspense fallback={<div className="auth-card auth-card--loading" aria-hidden="true" />}>
-          <LoginForm />
-        </Suspense>
-        <AuthAside />
-      </div>
-    </div>
+    <AuthPage>
+      <Suspense fallback={<div className="auth-card auth-card--loading" aria-hidden="true" />}>
+        <LoginForm />
+      </Suspense>
+    </AuthPage>
   );
 }

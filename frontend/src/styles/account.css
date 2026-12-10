@@ -127,3 +127,10 @@
   .auth-form__row { grid-template-columns: 1fr; }
   .auth-form__row--narrow { grid-template-columns: 88px 1fr; }
 }
+
+.auth-page__grid--single { grid-template-columns: minmax(0, 440px); }
+.auth-card__email { color: var(--glass); font-weight: 700; word-break: break-all; }
+.resend { gap: 10px; }
+.resend__status { color: var(--haze); font-size: .84rem; text-align: center; }
+/* Headings and alerts receive focus only so screen readers announce them. */
+.auth-card [tabindex="-1"]:focus, .auth-card [tabindex="-1"]:focus-visible { outline: none; }
