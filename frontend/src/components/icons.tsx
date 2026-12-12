@@ -95,3 +95,9 @@ export const TagIcon = (p: IconProps) => (
 export const ArrowUpIcon = (p: IconProps) => (
   <svg {...base} {...p}><path d="m6 15 6-6 6 6" /></svg>
 );
+export const PercentIcon = (p: IconProps) => (
+  <svg {...base} {...p}><path d="M19 5 5 19" /><circle cx="7" cy="7" r="2.5" /><circle cx="17" cy="17" r="2.5" /></svg>
+);
+export const ImageIcon = (p: IconProps) => (
+  <svg {...base} {...p}><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="m21 16-5-5-8 8" /></svg>
+);

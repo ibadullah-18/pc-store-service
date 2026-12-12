@@ -71,7 +71,7 @@
 .admin-ga span { font-size: .74rem; color: var(--muted); }
 
 /* Tables */
-.admin-table-wrap { padding: 0; overflow-x: auto; }
+.admin-table-wrap { position: relative; padding: 0; overflow-x: auto; }
 .admin-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .admin-table th, .admin-table td { padding: 12px 16px; text-align: left; white-space: nowrap; border-top: 1px solid var(--line); }
 .admin-table thead th { border-top: 0; font-size: .78rem; font-weight: 700; color: var(--muted); background: #fafbfd; }
@@ -98,7 +98,7 @@
 }
 
 @media (max-width: 860px) {
-  .admin { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .admin { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .admin-side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 16px; }
   .admin-nav { order: 3; flex: 1 1 100%; display: flex; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; }
   .admin-nav__link { white-space: nowrap; }

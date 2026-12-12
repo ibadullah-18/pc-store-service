@@ -93,3 +93,32 @@
   .admin-row--media > .admin-input:not(.admin-row__grow) { grid-column: 2 / 3; grid-row: 3; }
   .admin-row--media > .admin-thumb { grid-row: 3; grid-column: 1; }
 }
+
+/* Marketing: banner list, focal point picker and live previews */
+.admin-table__period { min-width: 170px; }
+.admin-link-button { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.admin-banner-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 24px; align-items: start; }
+.admin-preview { position: sticky; top: 16px; display: grid; gap: 10px; }
+.admin-preview__frame { position: relative; overflow: hidden; pointer-events: none; border: 1px solid var(--line); border-radius: 10px; }
+.admin-preview__frame--mobile { width: min(100%, 260px); }
+.admin-focus { position: relative; max-width: 420px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); cursor: crosshair; touch-action: none; }
+.admin-focus img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
+.admin-focus__dot { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border: 3px solid #fff; background: var(--focus); box-shadow: 0 0 0 2px rgb(0 0 0 / .35); pointer-events: none; }
+.admin input[type="range"] { width: 100%; accent-color: var(--navy); }
+
+.admin-banners { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.admin-banner { display: grid; grid-template-columns: 180px minmax(0, 1fr) auto; gap: 16px; align-items: center; }
+.admin-banner__thumb { aspect-ratio: 3 / 1; border-radius: 10px; overflow: hidden; background: var(--raster); }
+.admin-banner__thumb img { width: 100%; height: 100%; display: block; }
+.admin-banner__body { display: grid; gap: 4px; min-width: 0; }
+.admin-banner__body .acct-card__meta { overflow-wrap: anywhere; }
+.admin-banner__actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; align-items: center; }
+
+@media (max-width: 1100px) {
+  .admin-banner-layout { grid-template-columns: 1fr; }
+  .admin-preview { position: static; }
+}
+@media (max-width: 640px) {
+  .admin-banner { grid-template-columns: 1fr; }
+  .admin-banner__actions { justify-content: flex-start; }
+}
