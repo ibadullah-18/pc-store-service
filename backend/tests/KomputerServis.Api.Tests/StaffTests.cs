@@ -38,6 +38,10 @@ public sealed class StaffTests
         Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsJsonAsync("/api/accounts/login", new { email = adminEmail, password })).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await employee.PostAsJsonAsync("/api/accounts/login", new { email = staffEmail, password })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await employee.GetAsync("/api/admin/orders")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await employee.GetAsync("/api/admin/me")).StatusCode);
+        var owner = await admin.GetFromJsonAsync<JsonElement>("/api/admin/me");
+        Assert.True(owner.GetProperty("administrator").GetBoolean());
+        Assert.Contains("cash-payments", owner.GetProperty("permissions").EnumerateArray().Select(item => item.GetString()));
 
         var body = new { email = staffEmail, permissions = new[] { "orders", "dashboard" } };
         using var request = new HttpRequestMessage(HttpMethod.Put, "/api/admin/staff") { Content = JsonContent.Create(body) };
@@ -45,6 +49,9 @@ public sealed class StaffTests
         Assert.Equal(HttpStatusCode.NoContent, (await admin.SendAsync(request)).StatusCode);
 
         Assert.Equal(HttpStatusCode.OK, (await employee.GetAsync("/api/admin/orders")).StatusCode);
+        var access = await employee.GetFromJsonAsync<JsonElement>("/api/admin/me");
+        Assert.False(access.GetProperty("administrator").GetBoolean());
+        Assert.Equal(["dashboard", "orders"], access.GetProperty("permissions").EnumerateArray().Select(item => item.GetString()!).ToArray());
         Assert.Equal(HttpStatusCode.Forbidden, (await employee.GetAsync("/api/admin/banners")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await employee.GetAsync("/api/admin/staff")).StatusCode);
         var dashboard = await employee.GetFromJsonAsync<JsonElement>("/api/admin/dashboard");
@@ -80,6 +87,7 @@ public sealed class StaffTests
         revoke.Headers.Add("X-KomputerServis-Request", "1");
         Assert.Equal(HttpStatusCode.NoContent, (await admin.SendAsync(revoke)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await employee.GetAsync("/api/admin/orders")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await employee.GetAsync("/api/admin/me")).StatusCode);
     }
 
     private static async Task<HttpStatusCode> PutAsync(HttpClient client, string path, object body)

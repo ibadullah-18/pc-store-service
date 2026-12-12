@@ -62,6 +62,26 @@ internal static class StaffEndpoints
         staff.MapGet("", ListAsync);
         staff.MapPut("", SaveAsync);
         staff.MapDelete("/{id}", RevokeAsync);
+
+        // Tells the admin UI which modules to show; each module still checks its own permission.
+        app.MapGet("/api/admin/me", GetAccessAsync).RequireAuthorization();
+    }
+
+    private static async Task<IResult> GetAccessAsync(ClaimsPrincipal user, HttpResponse response,
+        AccountsDbContext database, CancellationToken token)
+    {
+        response.Headers.CacheControl = "no-store";
+        if (user.IsInRole(AdministratorProvisioning.Role))
+        {
+            return Results.Ok(new { administrator = true, permissions = StaffPermissions.Available });
+        }
+
+        var id = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        var access = id is null ? null
+            : await database.StaffAccess.AsNoTracking().SingleOrDefaultAsync(item => item.CustomerId == id, token);
+        return access is null
+            ? Results.StatusCode(StatusCodes.Status403Forbidden)
+            : Results.Ok(new { administrator = false, permissions = JsonSerializer.Deserialize<string[]>(access.PermissionsJson) });
     }
 
     private static async Task<IResult> ListAsync(AccountsDbContext database, CancellationToken token)
