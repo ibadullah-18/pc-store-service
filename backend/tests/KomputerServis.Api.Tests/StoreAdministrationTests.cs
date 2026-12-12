@@ -39,7 +39,7 @@ public sealed class StoreAdministrationTests
             WhatsAppNumber = "050 123 45 67"
         };
 
-        Assert.Equal("KomputerServis", (await visitor.GetFromJsonAsync<StoreSettings>("/api/store/settings"))?.StoreName);
+        Assert.Equal("FPS Store", (await visitor.GetFromJsonAsync<StoreSettings>("/api/store/settings"))?.StoreName);
         Assert.Equal(HttpStatusCode.Unauthorized, await UpdateAsync(visitor, settings));
         Assert.Equal(HttpStatusCode.NoContent,
             (await admin.PostAsJsonAsync("/api/accounts/login", new { Email, Password })).StatusCode);

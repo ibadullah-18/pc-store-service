@@ -22,6 +22,8 @@
 .footer__mark .logo { gap: .12em; opacity: .95; }
 .footer__mark .logo__chip { box-shadow: 0 0 80px 0 rgb(108 140 255 / .25); }
 .footer__mark .logo__word { color: transparent; -webkit-text-stroke: 1.5px rgb(232 236 245 / .35); }
+/* An uploaded logo is shown whole rather than cropped like the wordmark. */
+.footer__mark:has(.logo__image) { margin-bottom: 28px; }
 
 .footer__base { position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding-block: 22px 26px; border-top: 1px solid rgb(232 236 245 / .08); font-size: .86rem; color: #6f7ca3; background: var(--raster); }
 

@@ -3,9 +3,9 @@ import { Suspense } from "react";
 import { getFooter, getStoreSettings, listPages } from "@/lib/api/server";
 import { categories } from "@/lib/catalog";
 import { whatsAppLink } from "@/lib/format";
-import { Logo } from "../brand/logo";
+import { Logo, type Brand } from "../brand/logo";
 
-export function SiteFooter() {
+export function SiteFooter({ brand }: { brand: Brand }) {
   return (
     <footer className="footer">
       <FrameGraph />
@@ -38,10 +38,10 @@ export function SiteFooter() {
         </Suspense>
       </div>
       <div className="shell footer__mark" aria-hidden="true">
-        <Logo size="xl" />
+        <Logo brand={brand} size="xl" />
       </div>
       <div className="shell footer__base">
-        <p>© FPS Store</p>
+        <p>© {brand.name}</p>
         <p>Ödəniş yalnız nağd, sifariş təhvil verilərkən.</p>
       </div>
     </footer>

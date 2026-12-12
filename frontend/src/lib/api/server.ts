@@ -1,4 +1,5 @@
 import "server-only";
+import { cacheLife } from "next/cache";
 import type {
   Brand, CatalogFilter, PcPart, PcPartPage, Product, ProductPage, SitePage, SitePageSummary, StoreBanner, StoreFooter, StoreSettings,
 } from "./types";
@@ -55,6 +56,29 @@ export function getProduct(id: string) {
 export const listBrands = () => read<Brand[]>("/api/catalog/brands");
 export const listFilters = () => read<CatalogFilter[]>("/api/catalog/filters");
 export const getStoreSettings = () => read<StoreSettings>("/api/store/settings");
+
+export const defaultBranding: StoreSettings = { storeName: "FPS Store", logoUrl: null, faviconUrl: null, whatsAppNumber: null };
+
+/**
+ * Store name, logo and icon for the page chrome and metadata. Cached for about
+ * a minute so every page can render its shell statically; an admin edit shows
+ * up on the next refresh after that. Falls back to the built-in brand.
+ */
+export async function getBranding(): Promise<StoreSettings> {
+  "use cache";
+  cacheLife("minutes");
+  try {
+    const response = await fetch(new URL("/api/store/settings", apiBase), {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!response.ok) return defaultBranding;
+    const settings = (await response.json()) as StoreSettings;
+    return { ...settings, storeName: settings.storeName?.trim() || defaultBranding.storeName };
+  } catch {
+    return defaultBranding;
+  }
+}
 export const getFooter = () => read<StoreFooter>("/api/store/footer");
 export const listBanners = () => read<StoreBanner[]>("/api/store/banners");
 export const listPages = () => read<SitePageSummary[]>("/api/store/pages");

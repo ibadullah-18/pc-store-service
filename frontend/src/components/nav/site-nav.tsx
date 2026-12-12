@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Basket } from "@/lib/api/types";
 import { categories } from "@/lib/catalog";
-import { Logo } from "../brand/logo";
+import { Logo, type Brand } from "../brand/logo";
 import { BasketIcon, ChevronIcon, CloseIcon, MenuIcon, SearchIcon } from "../icons";
 import { ProductVisual } from "../product-visual";
 import { AccountMenu } from "./account-menu";
@@ -20,12 +20,12 @@ const links = [
 const megaArt = { computer: "desktop", component: "gpu", accessory: "headset" } as const;
 
 /** Reads the route; must sit inside <Suspense> because dynamic routes resolve it at request time. */
-export function SiteNavLive() {
-  return <SiteNav pathname={usePathname()} />;
+export function SiteNavLive({ brand }: { brand: Brand }) {
+  return <SiteNav pathname={usePathname()} brand={brand} />;
 }
 
 /** Without a pathname (the prerendered fallback) the bar renders in its solid state. */
-export function SiteNav({ pathname }: { pathname: string | null }) {
+export function SiteNav({ pathname, brand }: { pathname: string | null; brand: Brand }) {
   const [scrolled, setScrolled] = useState(false);
   const [megaOpen, setMegaOpen] = useState(false);
   const [basketCount, setBasketCount] = useState(0);
@@ -126,7 +126,7 @@ export function SiteNav({ pathname }: { pathname: string | null }) {
           <MenuIcon />
         </button>
 
-        <Logo />
+        <Logo brand={brand} />
 
         <nav aria-label="Əsas naviqasiya" className="nav__primary" onMouseLeave={() => movePill(null)}>
           <div ref={linkRow} className="nav__links-wrap">
@@ -205,7 +205,7 @@ export function SiteNav({ pathname }: { pathname: string | null }) {
         onClick={(event) => { if ((event.target as HTMLElement).closest("a")) mobile.current?.close(); }}
       >
         <div className="mobile-nav__head shell">
-          <Logo onNavigate={() => mobile.current?.close()} />
+          <Logo brand={brand} onNavigate={() => mobile.current?.close()} />
           <button type="button" className="nav__icon" aria-label="Menyunu bağla" onClick={() => mobile.current?.close()}><CloseIcon /></button>
         </div>
         <nav aria-label="Mobil naviqasiya" className="shell mobile-nav__body">

@@ -117,6 +117,7 @@ function BrandCard({ initial }: { initial: StoreSettings }) {
           {/* eslint-enable @next/next/no-img-element */}
         </div>
       )}
+      <p className="field__hint">Ad, loqo və ikon saytın başlığında, menyuda və footerdə görünür. Dəyişiklik saytda bir dəqiqəyə qədər gecikmə ilə yenilənir.</p>
       <div className="admin-form__actions">
         <button type="submit" className="button button--navy" disabled={busy}>{busy ? "Saxlanılır…" : "Saxla"}</button>
       </div>
