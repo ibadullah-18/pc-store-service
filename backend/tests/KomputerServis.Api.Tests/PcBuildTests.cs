@@ -113,6 +113,13 @@ public sealed class PcBuildTests
         };
         update.Headers.Add("X-KomputerServis-Request", "1");
         Assert.Equal(HttpStatusCode.NoContent, (await client.SendAsync(update)).StatusCode);
+
+        // Staff read back the stored specification; shoppers never see it on the product view.
+        var stored = await client.GetFromJsonAsync<JsonElement>($"/api/admin/catalog/products/{id}");
+        Assert.Equal(JsonSerializer.SerializeToElement(spec).GetProperty("kind").GetString(),
+            stored.GetProperty("pcSpec").GetProperty("kind").GetString());
+        var shown = await client.GetFromJsonAsync<JsonElement>($"/api/catalog/products/{id}");
+        Assert.False(shown.TryGetProperty("pcSpec", out _));
         return id;
     }
 }

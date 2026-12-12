@@ -6,7 +6,7 @@ import { Suspense, createContext, useCallback, useContext, useEffect, useRef, us
 import { ACCOUNT_EVENT, type AccountProfile } from "@/lib/account";
 import { ADMIN_ACCESS_EVENT, type AdminAccess, type Permission } from "@/lib/admin";
 import { ApiRequestError, apiFetch } from "@/lib/api/client";
-import { GridIcon, LogoutIcon, ReceiptIcon, WrenchIcon } from "../icons";
+import { DesktopIcon, FilterIcon, GridIcon, LogoutIcon, PackageIcon, ReceiptIcon, TagIcon, WrenchIcon } from "../icons";
 
 type Access =
   | { kind: "loading" }
@@ -24,6 +24,10 @@ export const sections: { href: string; label: string; permission: Permission; ic
   { href: "/admin", label: "Panel", permission: "dashboard", icon: GridIcon },
   { href: "/admin/sifarisler", label: "Sifarişlər", permission: "orders", icon: ReceiptIcon },
   { href: "/admin/servis", label: "Servis", permission: "repairs", icon: WrenchIcon },
+  { href: "/admin/mehsullar", label: "Məhsullar", permission: "catalog", icon: PackageIcon },
+  { href: "/admin/markalar", label: "Markalar", permission: "catalog", icon: TagIcon },
+  { href: "/admin/filtrler", label: "Filtrlər", permission: "catalog", icon: FilterIcon },
+  { href: "/admin/pc-yigimi", label: "PC yığımı", permission: "catalog", icon: DesktopIcon },
 ];
 
 /**

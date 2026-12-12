@@ -89,3 +89,9 @@ export const ReceiptIcon = (p: IconProps) => (
 export const GridIcon = (p: IconProps) => (
   <svg {...base} {...p}><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" /></svg>
 );
+export const TagIcon = (p: IconProps) => (
+  <svg {...base} {...p}><path d="M3 12V4h8l9 9-8 8-9-9Z" /><circle cx="7.5" cy="8.5" r="1.3" /></svg>
+);
+export const ArrowUpIcon = (p: IconProps) => (
+  <svg {...base} {...p}><path d="m6 15 6-6 6 6" /></svg>
+);

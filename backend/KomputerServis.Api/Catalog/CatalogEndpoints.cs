@@ -39,6 +39,10 @@ internal static class CatalogEndpoints
         public CatalogContentEndpoints.Detail[]? Details { get; init; }
         public CatalogContentEndpoints.Media[]? Media { get; init; }
         public CatalogContentEndpoints.FilterValue[]? Filters { get; init; }
+
+        /// <summary>PC build specification; only the admin view carries it, so staff can edit what is stored.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public PcBuilds.PartSpec? PcSpec { get; init; }
     }
 
     internal static void MapCatalog(this WebApplication app)
@@ -57,7 +61,7 @@ internal static class CatalogEndpoints
             AccountsDbContext database, CancellationToken token) =>
             ListAsync(database.Products, category, q, page, pageSize, token));
         admin.MapGet("/{id:guid}", (Guid id, AccountsDbContext database, CancellationToken token) =>
-            GetAsync(database.Products, id, token));
+            GetAsync(database.Products, id, token, includeSpec: true));
         admin.MapPost("", CreateAsync);
         admin.MapPut("/{id:guid}", UpdateAsync);
     }
@@ -128,7 +132,8 @@ internal static class CatalogEndpoints
         return Results.Ok(new { items = items.Take(size), page = currentPage, pageSize = size, hasMore = items.Count > size });
     }
 
-    private static async Task<IResult> GetAsync(IQueryable<Product> products, Guid id, CancellationToken cancellationToken)
+    private static async Task<IResult> GetAsync(IQueryable<Product> products, Guid id, CancellationToken cancellationToken,
+        bool includeSpec = false)
     {
         var product = await products.AsNoTracking().Include(product => product.FilterValues)
             .SingleOrDefaultAsync(product => product.Id == id, cancellationToken);
@@ -141,7 +146,8 @@ internal static class CatalogEndpoints
         {
             Details = product.DetailsJson is null ? [] : JsonSerializer.Deserialize<CatalogContentEndpoints.Detail[]>(product.DetailsJson),
             Media = product.MediaJson is null ? [] : JsonSerializer.Deserialize<CatalogContentEndpoints.Media[]>(product.MediaJson),
-            Filters = product.FilterValues.Select(item => new CatalogContentEndpoints.FilterValue(item.FilterKey, item.Value)).ToArray()
+            Filters = product.FilterValues.Select(item => new CatalogContentEndpoints.FilterValue(item.FilterKey, item.Value)).ToArray(),
+            PcSpec = includeSpec ? PcBuilds.PcCompatibility.ReadSpec(product) : null
         });
     }
 
