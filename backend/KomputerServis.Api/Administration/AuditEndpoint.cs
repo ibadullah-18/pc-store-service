@@ -92,9 +92,17 @@ internal static class AuditEndpoint
             .Where(item => (entity == null || item.Entity == entity) && (entityId == null || item.EntityId == entityId)
                 && (beforeId == null || item.Id < beforeId))
             .OrderByDescending(item => item.Id).Take(100).ToListAsync(token);
+        // Actors and the accounts behind staff-access rows are shown by e-mail, which outlives a revoked grant.
+        var accountIds = rows.Select(item => item.ActorId).OfType<string>()
+            .Concat(rows.Where(item => item.Entity == "staff").Select(item => item.EntityId)).Distinct().ToArray();
+        var actors = await database.Users.AsNoTracking().Where(account => accountIds.Contains(account.Id))
+            .Select(account => new { account.Id, account.Email }).ToDictionaryAsync(account => account.Id, account => account.Email, token);
         return Results.Ok(rows.Select(item => new
         {
-            item.Id, item.Entity, item.EntityId, item.Action, item.ActorId, item.RequestId,
+            item.Id, item.Entity, item.EntityId, item.Action, item.ActorId,
+            actorEmail = item.ActorId is not null && actors.TryGetValue(item.ActorId, out var email) ? email : null,
+            subjectEmail = item.Entity == "staff" && actors.TryGetValue(item.EntityId, out var subject) ? subject : null,
+            item.RequestId,
             changes = JsonSerializer.Deserialize<JsonElement>(item.Changes),
             occurredUtc = DateTime.SpecifyKind(item.OccurredUtc, DateTimeKind.Utc)
         }));

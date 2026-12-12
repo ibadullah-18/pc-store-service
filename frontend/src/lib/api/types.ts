@@ -71,6 +71,7 @@ export type StoreBanner = {
 };
 
 export type SitePageSummary = { slug: string; title: string; published: boolean };
+export type SitePage = SitePageSummary & { body: string; updatedUtc: string };
 
 export type BasketLine = {
   productId: string;

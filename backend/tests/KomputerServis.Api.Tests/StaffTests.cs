@@ -88,6 +88,11 @@ public sealed class StaffTests
         Assert.Equal(HttpStatusCode.NoContent, (await admin.SendAsync(revoke)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await employee.GetAsync("/api/admin/orders")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await employee.GetAsync("/api/admin/me")).StatusCode);
+
+        var audit = await admin.GetFromJsonAsync<JsonElement>($"/api/admin/audit?entity=staff&entityId={staff.Id}");
+        Assert.Equal(["deleted", "added"], audit.EnumerateArray().Select(item => item.GetProperty("action").GetString()!).ToArray());
+        Assert.All(audit.EnumerateArray(), item => Assert.Equal(staffEmail, item.GetProperty("subjectEmail").GetString()));
+        Assert.All(audit.EnumerateArray(), item => Assert.Equal(adminEmail, item.GetProperty("actorEmail").GetString()));
     }
 
     private static async Task<HttpStatusCode> PutAsync(HttpClient client, string path, object body)

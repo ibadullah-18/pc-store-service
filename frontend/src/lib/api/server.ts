@@ -1,6 +1,6 @@
 import "server-only";
 import type {
-  Brand, CatalogFilter, PcPart, PcPartPage, Product, ProductPage, SitePageSummary, StoreBanner, StoreFooter, StoreSettings,
+  Brand, CatalogFilter, PcPart, PcPartPage, Product, ProductPage, SitePage, SitePageSummary, StoreBanner, StoreFooter, StoreSettings,
 } from "./types";
 
 const apiBase = process.env.STORE_API_URL ?? "http://127.0.0.1:51994";
@@ -58,6 +58,7 @@ export const getStoreSettings = () => read<StoreSettings>("/api/store/settings")
 export const getFooter = () => read<StoreFooter>("/api/store/footer");
 export const listBanners = () => read<StoreBanner[]>("/api/store/banners");
 export const listPages = () => read<SitePageSummary[]>("/api/store/pages");
+export const getSitePage = (slug: string) => read<SitePage>(`/api/store/pages/${encodeURIComponent(slug)}`);
 
 /** Every published builder part, across the API's 25-item pages. */
 export async function listPcParts(): Promise<ApiResult<PcPart[]>> {

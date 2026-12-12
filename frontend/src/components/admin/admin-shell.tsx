@@ -6,7 +6,7 @@ import { Suspense, createContext, useCallback, useContext, useEffect, useRef, us
 import { ACCOUNT_EVENT, type AccountProfile } from "@/lib/account";
 import { ADMIN_ACCESS_EVENT, type AdminAccess, type Permission } from "@/lib/admin";
 import { ApiRequestError, apiFetch } from "@/lib/api/client";
-import { DesktopIcon, FilterIcon, GridIcon, ImageIcon, LogoutIcon, PackageIcon, PercentIcon, ReceiptIcon, TagIcon, WrenchIcon } from "../icons";
+import { DesktopIcon, DocumentIcon, FilterIcon, GridIcon, HistoryIcon, ImageIcon, LogoutIcon, PackageIcon, PercentIcon, ReceiptIcon, SettingsIcon, TagIcon, UsersIcon, WrenchIcon } from "../icons";
 
 type Access =
   | { kind: "loading" }
@@ -17,10 +17,15 @@ type Access =
 const AccessContext = createContext<Access>({ kind: "loading" });
 export const useAdminAccess = () => useContext(AccessContext);
 
-export const can = (access: Access, permission: Permission) =>
-  access.kind === "ready" && access.access.permissions.includes(permission);
+/** A module permission, or "admin" for the pages only the administrator role may open. */
+export type Gate = Permission | "admin";
 
-export const sections: { href: string; label: string; permission: Permission; icon: typeof GridIcon }[] = [
+const holds = (access: AdminAccess, gate: Gate) =>
+  gate === "admin" ? access.administrator : access.permissions.includes(gate);
+
+export const can = (access: Access, gate: Gate) => access.kind === "ready" && holds(access.access, gate);
+
+export const sections: { href: string; label: string; permission: Gate; icon: typeof GridIcon }[] = [
   { href: "/admin", label: "Panel", permission: "dashboard", icon: GridIcon },
   { href: "/admin/sifarisler", label: "Sifarişlər", permission: "orders", icon: ReceiptIcon },
   { href: "/admin/servis", label: "Servis", permission: "repairs", icon: WrenchIcon },
@@ -30,6 +35,10 @@ export const sections: { href: string; label: string; permission: Permission; ic
   { href: "/admin/pc-yigimi", label: "PC yığımı", permission: "catalog", icon: DesktopIcon },
   { href: "/admin/kampaniyalar", label: "Kampaniyalar", permission: "marketing", icon: PercentIcon },
   { href: "/admin/bannerler", label: "Bannerlər", permission: "marketing", icon: ImageIcon },
+  { href: "/admin/ayarlar", label: "Sayt ayarları", permission: "site-content", icon: SettingsIcon },
+  { href: "/admin/sehifeler", label: "Səhifələr", permission: "site-content", icon: DocumentIcon },
+  { href: "/admin/isciler", label: "İşçilər", permission: "admin", icon: UsersIcon },
+  { href: "/admin/audit", label: "Audit", permission: "admin", icon: HistoryIcon },
 ];
 
 /**
@@ -84,7 +93,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     router.replace("/");
   }
 
-  const allowed = state.kind === "ready" ? sections.filter((section) => state.access.permissions.includes(section.permission)) : [];
+  const allowed = state.kind === "ready" ? sections.filter((section) => holds(state.access, section.permission)) : [];
   const name = state.kind === "ready" && state.profile ? `${state.profile.firstName} ${state.profile.lastName}` : null;
 
   return (
@@ -153,7 +162,7 @@ function AdminNav({ items, current }: { items: typeof sections; current: string 
  * Gate for one admin module. Content mounts only while the permission is held,
  * so revoking it unmounts the page and its loaded data with it.
  */
-export function AdminPage({ permission, children }: { permission: Permission; children: ReactNode }) {
+export function AdminPage({ permission, children }: { permission: Gate; children: ReactNode }) {
   const access = useAdminAccess();
   if (access.kind !== "ready") {
     return (
@@ -163,8 +172,8 @@ export function AdminPage({ permission, children }: { permission: Permission; ch
       </div>
     );
   }
-  if (!access.access.permissions.includes(permission)) {
-    const others = sections.filter((section) => access.access.permissions.includes(section.permission));
+  if (!holds(access.access, permission)) {
+    const others = sections.filter((section) => holds(access.access, section.permission));
     return (
       <div className="state" role="alert">
         <h1 className="admin-state__title">Bu bölməyə icazən yoxdur</h1>

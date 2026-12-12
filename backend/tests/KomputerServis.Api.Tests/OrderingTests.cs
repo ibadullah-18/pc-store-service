@@ -135,7 +135,8 @@ public sealed class OrderingTests
         Assert.Equal(90000, dashboard.GetProperty("day").GetProperty("cashReceivedMinor").GetInt64());
 
         var audit = await admin.GetFromJsonAsync<JsonElement>($"/api/admin/audit?entity=order&entityId={activeOrder.Id}");
-        Assert.Single(audit.EnumerateArray(), item => item.GetProperty("changes").TryGetProperty("CashReceivedUtc", out _));
+        var cashEvent = Assert.Single(audit.EnumerateArray(), item => item.GetProperty("changes").TryGetProperty("CashReceivedUtc", out _));
+        Assert.Contains("@", cashEvent.GetProperty("actorEmail").GetString());
         Assert.Equal(HttpStatusCode.Forbidden, (await buyer.GetAsync("/api/admin/audit")).StatusCode);
 
         using var last = await WriteAsync(buyer, HttpMethod.Post, "/api/orders",

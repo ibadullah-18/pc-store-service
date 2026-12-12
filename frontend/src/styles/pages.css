@@ -1,0 +1,9 @@
+/* Text pages edited in the admin (terms, delivery, …), rendered from plain text by PageBody. */
+.site-page { max-width: 72ch; margin: 0 auto; padding-block: clamp(24px, 5vw, 56px); }
+.site-page__title { margin: 0; font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.12; letter-spacing: -.02em; }
+.site-page__meta { margin: 10px 0 28px; color: var(--muted); font-size: .9rem; }
+.page-body { display: grid; gap: 14px; font-size: 1rem; line-height: 1.7; color: var(--ink); }
+.page-body h2 { margin: 18px 0 0; font-size: 1.25rem; line-height: 1.3; }
+.page-body p, .page-body ul { margin: 0; }
+.page-body ul { padding-left: 1.3em; display: grid; gap: 6px; list-style: disc; }
+.admin-page-preview .site-page__title { font-size: 1.6rem; margin-bottom: 18px; }

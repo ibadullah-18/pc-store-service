@@ -101,3 +101,15 @@ export const PercentIcon = (p: IconProps) => (
 export const ImageIcon = (p: IconProps) => (
   <svg {...base} {...p}><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="m21 16-5-5-8 8" /></svg>
 );
+export const SettingsIcon = (p: IconProps) => (
+  <svg {...base} {...p}><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" /></svg>
+);
+export const DocumentIcon = (p: IconProps) => (
+  <svg {...base} {...p}><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h4" /></svg>
+);
+export const UsersIcon = (p: IconProps) => (
+  <svg {...base} {...p}><circle cx="9" cy="8" r="3.2" /><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4" /><path d="M16 4.6a3 3 0 0 1 0 6.2M18 14.8c1.6.7 2.6 2.4 3 5.2" /></svg>
+);
+export const HistoryIcon = (p: IconProps) => (
+  <svg {...base} {...p}><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5M12 7.5V12l3 2" /></svg>
+);
